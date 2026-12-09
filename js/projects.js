@@ -33,7 +33,30 @@ const Projects = (() => {
     return `${U.MONTHS_SHORT[m - 1]} ${y}`;
   };
   const isPast = (hz) => hz && (/^\d{4}$/.test(hz) ? +hz < now().getFullYear() : hz < ym(now()));
+  // überschritten: genaues Ende vor heute, sonst Monat/Jahr vorbei
+  const isLate = (p) => p.start && p.end ? p.end < U.dateKey(now()) : isPast(p.horizon);
   const sortKey = (hz) => !hz ? '9999-99' : /^\d{4}$/.test(hz) ? hz + '-13' : hz;
+
+  // Genauer Zeitraum (start/end, z. B. aus Wealth) oder aus dem Monat/Jahr abgeleitet; null = ohne Zeitraum
+  const lastDay = (ymKey) => { const [y, m] = ymKey.split('-').map(Number); return `${ymKey}-${U.pad(new Date(y, m, 0).getDate())}`; };
+  function span(p) {
+    if (p.start && p.end && p.end >= p.start) return { start: p.start, end: p.end, exact: true };
+    const hz = p.horizon || '';
+    if (/^\d{4}-\d{2}$/.test(hz)) return { start: hz + '-01', end: lastDay(hz), exact: false };
+    if (/^\d{4}$/.test(hz)) return { start: hz + '-01-01', end: hz + '-12-31', exact: false };
+    return null;
+  }
+  // Monat/Jahr passend zum Zeitraum (für die Gruppen), sonst null
+  const horizonOf = (a, b) => !a || !b ? null : a.slice(0, 7) === b.slice(0, 7) ? a.slice(0, 7) : a.slice(0, 4) === b.slice(0, 4) ? a.slice(0, 4) : null;
+  const fmtDay = (key) => U.fmtDateNum(U.parseDate(key));
+  const spanLabel = (p) => { const sp = span(p); return sp && sp.exact ? `${fmtDay(sp.start)} – ${fmtDay(sp.end)}` : horizonShort(p.horizon); };
+  const touches = (p, from, to) => { const sp = span(p); return !!sp && sp.start <= to && sp.end >= from; };
+  const fromWealth = (p) => p.src === 'wealth';
+  // Adresse von Wealth steht in den Einstellungen (nie fest im Code)
+  const wealthLink = (p) => {
+    const base = (Store.state.settings.wealthUrl || '').trim().replace(/\/+$/, '');
+    return base && p.wealthId ? `${base}/gesamt/ziele?fokus=projekt:${encodeURIComponent(p.wealthId)}` : null;
+  };
 
   function horizonSelect(value, onChange) {
     const d = now();
@@ -59,17 +82,17 @@ const Projects = (() => {
   }
   const field = (label, el) => h('label', { class: 'prj-field' }, h('span', null, label), el);
   const stepCount = (p) => `${p.steps.filter((s) => s.done).length}/${p.steps.length} Schritte`;
-  const groupKey = (p) => isPast(p.horizon) ? 'late' : (p.horizon || '');
+  const groupKey = (p) => isLate(p) ? 'late' : (p.horizon || '');
   const groupLabel = (k) => k === 'late' ? 'Zeitraum überschritten' : horizonLabel(k);
 
   const progress = (p) => p.steps.length ? Math.round((p.steps.filter((s) => s.done).length / p.steps.length) * 100) : (p.done ? 100 : 0);
 
   // Übersicht: ruhige Karte mit Farbstreifen, Titel, Zeitraum, Fortschritt
   function card(p) {
-    const el = h('button', { type: 'button', class: 'prj-card' + (p.done ? ' done' : '') + (isPast(p.horizon) && !p.done ? ' late' : ''), style: { '--c': p.color } },
+    const el = h('button', { type: 'button', class: 'prj-card' + (p.done ? ' done' : '') + (isLate(p) && !p.done ? ' late' : ''), style: { '--c': p.color } },
       h('span', { class: 'prj-title' }, p.title),
       h('span', { class: 'prj-meta' },
-        h('span', { class: 'prj-hz' }, horizonShort(p.horizon)),
+        h('span', { class: 'prj-hz' }, spanLabel(p), fromWealth(p) ? h('span', { class: 'prj-src' }, ' · aus Wealth') : null),
         h('span', null, p.steps.length ? stepCount(p) : 'Noch keine Schritte')),
       h('span', { class: 'prj-bar' }, h('i', { style: { width: progress(p) + '%' } })));
     el.addEventListener('click', () => edit(p.id));
@@ -185,9 +208,43 @@ const Projects = (() => {
     const del = h('button', { type: 'button', class: 'btn btn-danger-ghost small' }, 'Löschen');
     del.addEventListener('click', () => { Modal.close(); remove(id); });
 
-    wrap.append(title,
+    // Zeitraum: Start/Ende genau; Monat/Jahr bleibt als Schnellwahl und setzt Start/Ende
+    const startIn = h('input', { type: 'date', value: p.start || '', 'aria-label': 'Start' });
+    const endIn = h('input', { type: 'date', value: p.end || '', 'aria-label': 'Ende' });
+    const setRange = () => {
+      const a = startIn.value || null, b = endIn.value || null;
+      if (a && b && b < a) { endIn.value = a; return setRange(); }
+      update(id, a && b ? { start: a, end: b, horizon: horizonOf(a, b) } : { start: null, end: null });
+    };
+    startIn.addEventListener('change', setRange);
+    endIn.addEventListener('change', setRange);
+    const quick = horizonSelect(p.horizon, (v) => {
+      const sp = span({ horizon: v });
+      startIn.value = sp ? sp.start : ''; endIn.value = sp ? sp.end : '';
+      update(id, { horizon: v, start: sp ? sp.start : null, end: sp ? sp.end : null });
+    });
+    const range = h('div', { class: 'prj-range' }, startIn, h('span', null, '–'), endIn);
+
+    // Aufgaben, die diesem Projekt dienen
+    const linked = h('div', { class: 'prj-todos' });
+    const drawLinked = () => {
+      const ts = S().todos.filter((t) => t.projectId === id).sort((a, b) => a.done - b.done || (a.due || '9').localeCompare(b.due || '9'));
+      linked.replaceChildren(...(ts.length ? ts.map((t) => {
+        const cb = h('input', { type: 'checkbox', checked: t.done, 'aria-label': `${t.title} erledigt` });
+        cb.addEventListener('change', () => { Store.updateTodo(t.id, { done: cb.checked, doneAt: cb.checked ? Date.now() : null }); drawLinked(); });
+        return h('label', { class: 'prj-todo' + (t.done ? ' done' : '') }, cb, h('span', null, t.title), t.due ? h('small', null, U.relDay(U.parseDate(t.due))) : null);
+      }) : [h('div', { class: 'prj-hint' }, 'Noch keine Aufgaben. In einer Aufgabe „Projekt“ wählen oder in der Schnelleingabe @Projektname schreiben.')]));
+    };
+    drawLinked();
+
+    const origin = fromWealth(p) ? h('div', { class: 'prj-origin' }, h('span', null, '◆ aus Wealth'),
+      wealthLink(p) ? h('a', { href: wealthLink(p), target: '_blank', rel: 'noopener' }, 'In Wealth öffnen') : h('small', null, 'Adresse von Wealth in den Einstellungen eintragen, dann gibt es hier einen Link.')) : null;
+
+    wrap.append(title, ...(origin ? [origin] : []),
       label, steps, stepIn,
-      field('Zeitraum', horizonSelect(p.horizon, (v) => update(id, { horizon: v }))),
+      field('Zeitraum', range),
+      field('Schnellwahl', quick),
+      h('div', { class: 'prj-label' }, 'Aufgaben'), linked,
       h('div', { class: 'prj-field' }, h('span', null, 'Farbe'), colorRow(p.color, (c) => { wrap.style.setProperty('--c', c); update(id, { color: c }); })),
       field('Notizen', notes),
       h('div', { class: 'prj-foot' }, del, finish));
@@ -209,18 +266,29 @@ const Projects = (() => {
       groups.get(k).push(p);
     }
     const order = [...groups.keys()].sort((a, b) => (a === 'late' ? -1 : b === 'late' ? 1 : sortKey(a).localeCompare(sortKey(b))));
-    if (filter !== '*' && !groups.has(filter)) filter = '*';
+    if (filter !== '*' && filter !== 'month' && !groups.has(filter)) filter = '*';
+    const mFrom = U.dateKey(U.startOfMonth(now())), mTo = lastDay(ym(now()));
 
     const addBtn = h('button', { type: 'button', class: 'btn btn-primary prj-new' }, '+ Projekt');
     addBtn.addEventListener('click', create);
     const sel = h('select', { class: 'prj-filter', 'aria-label': 'Zeitraum filtern' },
       h('option', { value: '*' }, 'Zeitraum: Alle'),
+      h('option', { value: 'month', selected: filter === 'month' }, 'Zeitraum: Diesen Monat'),
       ...order.map((k) => h('option', { value: k, selected: k === filter }, 'Zeitraum: ' + groupLabel(k))));
     sel.addEventListener('change', () => { filter = sel.value; Todos.render(); });
     box.append(h('div', { class: 'prj-top' }, h('h3', null, 'Projekte'), addBtn), h('div', { class: 'prj-tools' }, sel));
 
     if (!active.length) box.append(h('div', { class: 'todo-empty' }, 'Noch keine Projekte. Leg mit „+ Projekt“ dein erstes an.'));
-    for (const k of order) {
+    if (filter === 'month') {
+      // alle Projekte, die den laufenden Monat berühren (auch mit genauem Zeitraum über Monatsgrenzen)
+      const inMonth = active.filter((p) => touches(p, mFrom, mTo));
+      const sec = h('section', { class: 'prj-group' });
+      sec.append(h('div', { class: 'prj-gtitle' }, horizonLabel(ym(now())), h('span', { class: 'cnt' }, inMonth.length)));
+      if (!inMonth.length) sec.append(h('div', { class: 'todo-empty' }, 'Kein Projekt in diesem Monat.'));
+      for (const p of inMonth) sec.append(card(p));
+      box.append(sec);
+    }
+    for (const k of filter === 'month' ? [] : order) {
       if (filter !== '*' && k !== filter) continue;
       const sec = h('section', { class: 'prj-group' + (k === 'late' ? ' overdue' : '') });
       sec.append(h('div', { class: 'prj-gtitle' }, groupLabel(k), h('span', { class: 'cnt' }, groups.get(k).length)));
@@ -238,6 +306,46 @@ const Projects = (() => {
     }
   }
 
+  // Projektband: offene Projekte über die Tage `from` … `from + nDays - 1` als durchgehende Balken (Monat, Woche, Tag).
+  // Gibt { label, area } zurück (oder null, wenn ausgeschaltet bzw. nichts da); einklappbar über die Beschriftung.
+  const LANE = 22;
+  function band(from, nDays) {
+    if (S().settings.showProjects === false) return null;
+    const f = U.dateKey(from), t = U.dateKey(U.addDays(from, nDays - 1));
+    const items = list().filter((p) => !p.done && touches(p, f, t)).map((p) => ({ p, sp: span(p) }))
+      .sort((a, b) => a.sp.start.localeCompare(b.sp.start) || b.sp.end.localeCompare(a.sp.end));
+    if (!items.length) return null;
+    const collapsed = !!S().settings.projectBandCollapsed;
+    const lanes = [];
+    const bars = items.map(({ p, sp }) => {
+      const si = Math.max(0, U.daysBetween(from, U.parseDate(sp.start)));
+      const ei = Math.min(nDays - 1, U.daysBetween(from, U.parseDate(sp.end)));
+      let lane = lanes.findIndex((end) => end < si);
+      if (lane === -1) { lane = lanes.length; lanes.push(ei); } else lanes[lane] = ei;
+      const b = h('button', {
+        type: 'button',
+        class: 'prj-span' + (sp.start < f ? ' cont-l' : '') + (sp.end > t ? ' cont-r' : '') + (sp.exact ? '' : ' vague'),
+        title: `${p.title} · ${spanLabel(p)}${fromWealth(p) ? ' · aus Wealth' : ''}`,
+        style: { '--c': p.color, left: `calc(${(si / nDays) * 100}% + 2px)`, width: `calc(${((ei - si + 1) / nDays) * 100}% - 4px)`, top: `${lane * LANE + 2}px` },
+      }, h('span', { class: 'chip-title' }, p.title));
+      b.addEventListener('click', (e) => { e.stopPropagation(); edit(p.id); });
+      return b;
+    });
+    const area = h('div', { class: 'prj-band-area' + (collapsed ? ' collapsed' : ''), style: { '--days': nDays, height: collapsed ? '0px' : `${lanes.length * LANE + 4}px` } }, ...(collapsed ? [] : bars));
+    const label = h('button', { type: 'button', class: 'prj-band-label', 'aria-expanded': String(!collapsed), title: collapsed ? 'Projekte zeigen' : 'Projekte einklappen' },
+      h('span', { class: 'chev' }, '▸'), h('span', { class: 'lbl' }, 'Projekte'), h('span', { class: 'cnt' }, items.length));
+    label.addEventListener('click', () => Store.setSetting('projectBandCollapsed', !collapsed));
+    return { label, area };
+  }
+
   const openCount = () => list().filter((p) => !p.done).length;
-  return { render, openCount, add, update, remove, edit, create };
+  // für Aufgaben: Projekt per Name finden (Schnelleingabe @Name, KI)
+  const byName = (name) => {
+    const n = String(name || '').trim().toLowerCase();
+    if (!n) return null;
+    const open = list().filter((p) => !p.done);
+    return open.find((p) => p.title.toLowerCase() === n) || open.find((p) => p.title.toLowerCase().startsWith(n))
+      || open.find((p) => p.title.toLowerCase().replace(/\s+/g, '').startsWith(n.replace(/[-_]/g, ''))) || null;
+  };
+  return { render, openCount, add, update, remove, edit, create, band, byName, get, list, span };
 })();

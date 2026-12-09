@@ -14,11 +14,13 @@ const AI = (() => {
     const S = Store.state;
     const now = new Date();
     const lists = S.todoLists.map((l) => l.name).join(', ') || '–';
+    const prjs = (S.projects || []).filter((p) => !p.done).map((p) => p.title).join(', ') || '–';
     const cals = S.calendars.filter((c) => c.type !== 'subscription').map((c) => c.name + (c.type === 'birthday' ? ' (Geburtstage)' : '')).join(', ');
     return `Du bist der Eingabe-Assistent eines persönlichen Kalenders. Der Nutzer tippt freien Text (oft Umgangssprache, Tippfehler, mehrere Dinge auf einmal).
 Heute ist ${U.WEEKDAYS[now.getDay()]}, ${U.dateKey(now)}, es ist ${U.timeKey(now)} Uhr. Wochen beginnen am Montag.
 Vorhandene Aufgabenlisten: ${lists}
 Vorhandene Kalender: ${cals}
+Offene Projekte: ${prjs}
 
 Zerlege den Text in einzelne Einträge. Für jeden Eintrag:
 - type: "event" für Termine mit festem Zeitpunkt, an denen man irgendwo ist oder sich mit jemandem trifft (Arzt, Treffen, Meeting, Training, Party, Feier, Geburtstag), oder wenn eine Dauer/Endzeit genannt ist. Sonst "todo" (etwas erledigen, besorgen, anrufen, schreiben, bezahlen …).
@@ -29,6 +31,7 @@ Zerlege den Text in einzelne Einträge. Für jeden Eintrag:
 - allDay: true nur bei ganztägigen Terminen (Urlaub, Geburtstag) ohne Uhrzeit.
 - priority: 0 normal, 1 hoch („wichtig“, „dringend“, „!!“), 2 mittel, 3 niedrig.
 - list: Name einer vorhandenen Aufgabenliste, falls eindeutig passend, sonst null.
+- project: Name eines offenen Projekts, dem eine Aufgabe eindeutig dient, sonst null.
 - calendar: Name eines vorhandenen Kalenders für Termine, Geburtstage in den Geburtstage-Kalender, sonst null.
 - birthYear: Geburtsjahr, falls bei einem Geburtstag genannt, sonst null.
 - notes: zusätzliche Details (Ort, Telefonnummer …) oder null.
@@ -123,7 +126,7 @@ Text: ${text}`;
       } else {
         const list = byName(S.todoLists, it.list);
         const pr = [0, 1, 2, 3].includes(+it.priority) ? +it.priority : 0;
-        Store.addTodo({ title, notes, due: date, time: date ? time : null, priority: pr, listId: list ? list.id : fallbackListId });
+        Store.addTodo({ title, notes, due: date, time: date ? time : null, priority: pr, listId: list ? list.id : fallbackListId, projectId: (Projects.byName(it.project) || {}).id || null });
         made.push({ kind: 'todo', title, date, time });
       }
     }

@@ -905,3 +905,42 @@ html[data-intro="wait"] #app, html[data-intro="wait"] .bottom-nav { visibility: 
 .intro-corner.br { right: 6px; bottom: 6px; border-width: 0 1.5px 1.5px 0; border-bottom-right-radius: 8px; }
 .topbar { position: relative; }
 .intro-sweep { position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold, var(--accent)) 30%, var(--gold-light, var(--accent)) 70%, transparent); transform-origin: left; pointer-events: none; transform: scaleX(0); }
+
+/* ---------- Projekte im Kalender (Band über Monat/Woche/Tag) ---------- */
+.month-prj { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 8px; padding: 4px 6px; border-bottom: 1px solid var(--border); }
+.prj-band-label { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 4px 2px; font: inherit; font-size: 10.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.prj-band-label:hover { color: var(--text-2); }
+.prj-band-label .chev { display: inline-block; transition: transform .25s var(--ease-glide, ease-out); }
+.prj-band-label[aria-expanded="true"] .chev { transform: rotate(90deg); }
+.prj-band-label .cnt { font-weight: 500; opacity: .8; }
+.tg-prj .tg-gutter-ad { display: flex; justify-content: center; padding: 2px 0 0; }
+.tg-prj .prj-band-label { font-size: 9.5px; letter-spacing: .04em; }
+.prj-band-area { position: relative; min-height: 0; transition: height .25s var(--ease-glide, ease-out);
+  background-image: repeating-linear-gradient(to right, transparent 0, transparent calc(100% / var(--days) - 1px), var(--border) calc(100% / var(--days) - 1px), var(--border) calc(100% / var(--days))); }
+.prj-band-area.collapsed { background-image: none; }
+.prj-span { position: absolute; height: 18px; display: flex; align-items: center; gap: 4px; padding: 0 7px; border-radius: 5px; font: inherit; font-size: 11.5px; font-weight: 550; color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 13%, var(--surface)); cursor: pointer; overflow: hidden; white-space: nowrap; text-align: left; }
+.prj-span:hover { background: color-mix(in srgb, var(--c) 22%, var(--surface)); }
+.prj-span:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.prj-span.cont-l { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left-style: dashed; }
+.prj-span.cont-r { border-top-right-radius: 0; border-bottom-right-radius: 0; border-right-style: dashed; }
+.prj-span.vague { border-style: dashed; background: color-mix(in srgb, var(--c) 7%, var(--surface)); }
+.prj-span .chip-title { overflow: hidden; text-overflow: ellipsis; }
+.prj-range { display: flex; align-items: center; gap: 8px; }
+.prj-range input { flex: 1; min-width: 0; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; font-size: 13.5px; color-scheme: dark light; }
+.prj-src { color: var(--muted); }
+.prj-origin { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 12px; color: var(--muted); }
+.prj-origin a { color: var(--accent); }
+.prj-todos { display: grid; gap: 4px; }
+.prj-todo { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.prj-todo span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prj-todo small { color: var(--muted); }
+.prj-todo.done span { color: var(--muted); text-decoration: line-through; }
+.prj-hint { font-size: 12.5px; color: var(--muted); }
+.tm-prj { color: var(--c); }
+@media (max-width: 760px) {
+  .month-prj { grid-template-columns: 1fr; gap: 2px; }
+  .prj-span { font-size: 10px; height: 16px; padding: 0 4px; }
+}
+.tg-prj .prj-band-label .lbl { display: none; }
+.tg-prj .prj-band-label .cnt::before { content: '◆ '; }

@@ -153,11 +153,15 @@ const Todos = (() => {
   // ---------- Schnelleingabe ----------
   function parseQuick(text) {
     let t = ' ' + text + ' ';
-    const res = { due: null, time: null, priority: 0, listId: null };
+    const res = { due: null, time: null, priority: 0, listId: null, projectId: null };
     const today = U.startOfDay(new Date());
     const take = (re, fn) => { const m = re.exec(t); if (m) { fn(m); t = t.replace(m[0], ' '); } };
 
     take(/\s!([1-3])(?=\s)/, (m) => { res.priority = +m[1]; });
+    // @Projektname ordnet die Aufgabe einem offenen Projekt zu (nur wenn es eins gibt)
+    const at = /\s@([\wäöüÄÖÜß-]+)(?=\s)/.exec(t);
+    const prj = at && Projects.byName(at[1]);
+    if (prj) { res.projectId = prj.id; t = t.replace(at[0], ' '); }
     take(/\s#([\wäöüÄÖÜß-]+)(?=\s)/, (m) => {
       const name = m[1].toLowerCase();
       let l = Store.state.todoLists.find((x) => x.name.toLowerCase() === name) || Store.state.todoLists.find((x) => x.name.toLowerCase().startsWith(name));
@@ -290,6 +294,8 @@ const Todos = (() => {
     if (t.due) meta.append(h('span', { class: 'tm-due' + (overdue ? ' overdue' : t.due === tk ? ' today' : '') }, U.relDay(U.parseDate(t.due)) + (t.time ? ' ' + t.time : '')));
     if (list && !Store.state.settings.todoListFilter) meta.append(h('span', { class: 'tm-list' }, h('span', { class: 'dot', style: { background: list.color } }), list.name));
     if (t.subtasks.length) meta.append(h('span', { class: 'tm-sub' }, `☑ ${subDone}/${t.subtasks.length}`));
+    const prj = t.projectId && Projects.get(t.projectId);
+    if (prj) meta.append(h('span', { class: 'tm-prj', title: 'Projekt ' + prj.title, style: { '--c': prj.color } }, '◆ ', prj.title));
 
     const main = h('div', { class: 'todo-main' }, h('div', { class: 'todo-title' }, t.title || '(Ohne Titel)'),
       t.notes && expanded !== t.id ? h('div', { class: 'todo-desc' }, t.notes) : null, meta.childNodes.length ? meta : null);
@@ -338,6 +344,10 @@ const Todos = (() => {
     prio.addEventListener('change', () => Store.updateTodo(t.id, { priority: +prio.value }));
     const listSel = h('select', null, ...S.todoLists.map((l) => h('option', { value: l.id, selected: l.id === t.listId }, l.name)));
     listSel.addEventListener('change', () => Store.updateTodo(t.id, { listId: listSel.value }));
+    const openPrj = Projects.list().filter((p) => !p.done || p.id === t.projectId);
+    const prjSel = h('select', null, h('option', { value: '' }, 'Kein Projekt'),
+      ...openPrj.map((p) => h('option', { value: p.id, selected: p.id === t.projectId }, '◆ ' + p.title)));
+    prjSel.addEventListener('change', () => Store.updateTodo(t.id, { projectId: prjSel.value || null }));
 
     const quick = h('div', { class: 'td-quick' },
       ...[['Heute', 0], ['Morgen', 1], ['Nächste Woche', 7]].map(([lbl, n]) => h('button', { class: 'pill', onclick: () => Store.updateTodo(t.id, { due: U.dateKey(U.addDays(new Date(), n)) }) }, lbl)),
@@ -372,7 +382,7 @@ const Todos = (() => {
     });
 
     d.append(title, notes,
-      h('div', { class: 'td-grid' }, h('label', null, 'Datum', due), h('label', null, 'Uhrzeit', time), h('label', null, 'Priorität', prio), h('label', null, 'Liste', listSel)),
+      h('div', { class: 'td-grid' }, h('label', null, 'Datum', due), h('label', null, 'Uhrzeit', time), h('label', null, 'Priorität', prio), h('label', null, 'Liste', listSel), h('label', null, 'Projekt', prjSel)),
       quick, h('div', { class: 'td-label' }, 'Unteraufgaben'), subs, h('div', { class: 'td-actions' }, toCal));
     return d;
   }
@@ -577,7 +587,7 @@ const Todos = (() => {
       const c = current();
       const p = parseQuick(txt); // legt neue #Listen jetzt wirklich an
       const listId = Object.prototype.hasOwnProperty.call(picked, 'listId') ? picked.listId : (p.listId || defList());
-      Store.addTodo({ title: p.title || txt, notes: desc, due: c.due, time: c.due ? c.time : null, priority: c.priority, listId, color: c.color });
+      Store.addTodo({ title: p.title || txt, notes: desc, due: c.due, time: c.due ? c.time : null, priority: c.priority, listId, color: c.color, projectId: p.projectId || null });
       resetForm();
       if (mobile.matches) { close(); App.toast('Aufgabe hinzugefügt'); } else input.focus();
     });
