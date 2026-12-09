@@ -32,7 +32,13 @@ Alles wird im Speicher des Browsers abgelegt, mit dem du die Datei öffnest. Öf
 - `js/` Programmlogik (Ansichten, Aufgaben, Wiederholungen, Feiertage, Import/Export)
 
 ## Projekte
-Oben in der Aufgabenleiste öffnet der silberne Reiter „◆ Projekte“ die Liste großer Vorhaben ohne festen Tag. Jedes Projekt kann einem Monat oder Jahr zugeordnet werden (oder „Irgendwann“), hat Schritte mit Fortschrittsbalken, Notizen und eine Farbe. Projekte erscheinen nicht im Kalender und werden wie alles andere zwischen den Geräten abgeglichen.
+Oben in der Aufgabenleiste öffnet der silberne Reiter „◆ Projekte“ die Liste großer Vorhaben ohne festen Tag. Jedes Projekt hat einen Zeitraum mit Start und Ende (die Schnellwahl Monat/Jahr setzt beides, „Irgendwann“ lässt ihn offen), Schritte mit Fortschrittsbalken, Notizen und eine Farbe. Der Filter „Diesen Monat“ zeigt alle Projekte, die den laufenden Monat berühren.
+
+Projekte erscheinen im Kalender als Band: in der Monatsansicht oben über alle Tage des Monats, in Woche und Tag als schmale Zeile über dem Raster (mit Klick auf „◆“ einklappbar, ganz ausschalten unter ⚙ Einstellungen → „Projekte im Kalender zeigen“). Klick auf einen Balken öffnet das Projekt.
+
+Aufgaben können einem Projekt dienen: in der Aufgabe „Projekt“ wählen, in der Schnelleingabe `@Projektname` schreiben, oder die KI ordnet sie zu. Solche Aufgaben tragen ein kleines ◆ in Projektfarbe, das Projekt-Fenster zeigt sie unter „Aufgaben“.
+
+Projekte kommen auf Wunsch auch aus einer verbundenen App (z. B. Wealth): sie tragen „aus Wealth“, und mit der Adresse unter ⚙ Einstellungen → „Adresse von Wealth“ erscheint der Link „In Wealth öffnen“. Änderungen auf beiden Seiten werden abgeglichen, der neuere Stand gewinnt. Alles wird wie sonst zwischen den Geräten abgeglichen.
 
 ## BOKU-Stundenplan und andere Kalender-Abos
 Unter ⚙ Einstellungen → „Kalender-Abos“ fügst du einen iCal-Link ein (z. B. aus BOKUonline). Die Termine erscheinen als eigener, schreibgeschützter Kalender und werden alle 30 Minuten neu geladen. Weil viele Uni-Server keinen direkten Abruf aus dem Browser erlauben, holt der Kalender den Link notfalls über einen öffentlichen Vermittler (corsproxy.io bzw. allorigins.win).

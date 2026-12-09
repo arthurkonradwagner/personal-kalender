@@ -388,7 +388,7 @@ const Dialogs = (() => {
         return;
       }
       const t = Store.addTodo({ title: p.title || txt, notes: notes.value.trim(), due: U.dateKey(day), time: p.time || null,
-        priority: p.priority || 0, listId: p.listId || listId, color });
+        priority: p.priority || 0, listId: p.listId || listId, color, projectId: p.projectId || null });
       Modal.close();
       App.toast('Aufgabe hinzugefügt');
       onAdded && onAdded(t);
@@ -450,6 +450,8 @@ const Dialogs = (() => {
       row('Feiertage anzeigen', chk('holidays')),
       row('Bundesland', sel('holidayState', Object.entries(Holidays.STATES))),
       row('Aufgaben mit Datum im Kalender zeigen', chk('showTodosInCalendar')),
+      row('Projekte im Kalender zeigen', (() => { const c = h('input', { type: 'checkbox', class: 'switch', checked: st.showProjects !== false }); c.addEventListener('change', () => Store.setSetting('showProjects', c.checked)); return c; })(), 'als Band über Monat, Woche und Tag'),
+      row('Adresse von Wealth', (() => { const i = h('input', { type: 'url', value: st.wealthUrl || '', placeholder: 'https://…', spellcheck: false }); i.addEventListener('change', () => Store.setSetting('wealthUrl', i.value.trim())); return i; })(), 'für „In Wealth öffnen“ bei Projekten aus Wealth'),
       row('Klick-Ton beim Erledigen (PC)', chk('soundDone')),
       Subs.settingsSection(),
       h('h4', null, 'Daten'),

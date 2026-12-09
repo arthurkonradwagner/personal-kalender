@@ -169,10 +169,14 @@ const Views = (() => {
     if (showWn) head.append(h('div', { class: 'wn-head' }));
     for (let i = 0; i < 7; i++) head.append(h('div', null, U.WEEKDAYS_SHORT[(ws + i) % 7]));
     const grid = h('div', { class: 'month-grid' + (showWn ? ' with-wn' : ''), style: { gridTemplateRows: `repeat(${weeks}, 1fr)` } });
-    root.append(h('div', { class: 'month' }, head, grid));
+    // Projekte, die diesen Monat berühren, als Band über alle Tage des Monats
+    const first = U.startOfMonth(date);
+    const band = Projects.band(first, new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate());
+    const prjRow = band ? h('div', { class: 'month-prj' }, band.label, band.area) : null;
+    root.append(h('div', { class: 'month' }, head, ...(prjRow ? [prjRow] : []), grid));
 
     // Platz je Zelle berechnen
-    const avail = root.clientHeight - head.offsetHeight;
+    const avail = root.clientHeight - head.offsetHeight - (prjRow ? prjRow.offsetHeight : 0);
     const rowH = Math.max(80, avail / weeks);
     const maxItems = Math.max(1, Math.floor((rowH - 30) / 22));
 
@@ -654,7 +658,11 @@ const Views = (() => {
     // Zeitraster
     const scroller = h('div', { class: 'tg-scroll' });
     const startHour = Store.state.settings.dayStartHour ?? 7;
-    tg.append(...(taskBar ? [taskBar] : []), head, adRow, scroller);
+    // Projektzeile über dem Raster (einklappbar)
+    const band = Projects.band(from, nDays);
+    const prjRow = band ? h('div', { class: 'tg-allday tg-prj', style: { gridTemplateColumns: colsTpl } },
+      h('div', { class: 'tg-gutter-ad' }, band.label), h('div', { style: { gridColumn: `2 / span ${nDays}` } }, band.area)) : null;
+    tg.append(...(taskBar ? [taskBar] : []), head, ...(prjRow ? [prjRow] : []), adRow, scroller);
     root.append(tg);
     if (!isPhone()) HOUR_PX = 48;
     else if (scroller.clientHeight > 0) HOUR_PX = Math.max(24, Math.min(48, (scroller.clientHeight - 8) / (24 - startHour)));
