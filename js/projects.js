@@ -308,7 +308,7 @@ const Projects = (() => {
 
   // Projektband: offene Projekte über die Tage `from` … `from + nDays - 1` als durchgehende Balken (Monat, Woche, Tag).
   // Gibt { label, area } zurück (oder null, wenn ausgeschaltet bzw. nichts da); einklappbar über die Beschriftung.
-  const LANE = 22;
+  // Zeilenhöhe kommt aus CSS (--lane), damit PC und Handy eigene Höhen haben
   function band(from, nDays) {
     if (S().settings.showProjects === false) return null;
     const f = U.dateKey(from), t = U.dateKey(U.addDays(from, nDays - 1));
@@ -326,14 +326,18 @@ const Projects = (() => {
         type: 'button',
         class: 'prj-span' + (sp.start < f ? ' cont-l' : '') + (sp.end > t ? ' cont-r' : '') + (sp.exact ? '' : ' vague'),
         title: `${p.title} · ${spanLabel(p)}${fromWealth(p) ? ' · aus Wealth' : ''}`,
-        style: { '--c': p.color, left: `calc(${(si / nDays) * 100}% + 2px)`, width: `calc(${((ei - si + 1) / nDays) * 100}% - 4px)`, top: `${lane * LANE + 2}px` },
-      }, h('span', { class: 'chip-title' }, p.title));
+        style: { '--c': p.color, '--p': progress(p) + '%', left: `calc(${(si / nDays) * 100}% + 2px)`, width: `calc(${((ei - si + 1) / nDays) * 100}% - 4px)`, top: `calc(${lane} * var(--lane) + 3px)` },
+      }, h('span', { class: 'chip-title' }, p.title),
+      // dezent rechts: erledigte/alle Schritte, sonst das Ende, wenn es außerhalb der Ansicht liegt
+      p.steps && p.steps.length ? h('span', { class: 'chip-meta' }, `${p.steps.filter((s) => s.done).length}/${p.steps.length}`)
+        : sp.exact && sp.end > t ? h('span', { class: 'chip-meta' }, 'bis ' + fmtDay(sp.end)) : null);
+      if (p.steps && p.steps.length) b.classList.add('has-p');
       b.addEventListener('click', (e) => { e.stopPropagation(); edit(p.id); });
       return b;
     });
-    const area = h('div', { class: 'prj-band-area' + (collapsed ? ' collapsed' : ''), style: { '--days': nDays, height: collapsed ? '0px' : `${lanes.length * LANE + 4}px` } }, ...(collapsed ? [] : bars));
+    const area = h('div', { class: 'prj-band-area' + (collapsed ? ' collapsed' : ''), style: { '--days': nDays, height: collapsed ? '0px' : `calc(${lanes.length} * var(--lane) + 4px)` } }, ...(collapsed ? [] : bars));
     const label = h('button', { type: 'button', class: 'prj-band-label', 'aria-expanded': String(!collapsed), title: collapsed ? 'Projekte zeigen' : 'Projekte einklappen' },
-      h('span', { class: 'chev' }, '▸'), h('span', { class: 'lbl' }, 'Projekte'), h('span', { class: 'cnt' }, items.length));
+      h('span', { class: 'chev', 'aria-hidden': 'true' }, '▸'), h('span', { class: 'lbl' }, 'Projekte'), h('span', { class: 'cnt' }, items.length));
     label.addEventListener('click', () => Store.setSetting('projectBandCollapsed', !collapsed));
     return { label, area };
   }
