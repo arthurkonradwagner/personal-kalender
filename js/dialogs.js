@@ -452,6 +452,8 @@ const Dialogs = (() => {
       row('Aufgaben mit Datum im Kalender zeigen', chk('showTodosInCalendar')),
       row('Projekte im Kalender zeigen', (() => { const c = h('input', { type: 'checkbox', class: 'switch', checked: st.showProjects !== false }); c.addEventListener('change', () => Store.setSetting('showProjects', c.checked)); return c; })(), 'als Band über Monat, Woche und Tag'),
       row('Adresse von Wealth', (() => { const i = h('input', { type: 'url', value: st.wealthUrl || '', placeholder: 'https://…', spellcheck: false }); i.addEventListener('change', () => Store.setSetting('wealthUrl', i.value.trim())); return i; })(), 'für „In Wealth öffnen“ bei Projekten aus Wealth'),
+      row('Jarvis-Kugel zeigen', (() => { const c = h('input', { type: 'checkbox', class: 'switch', checked: st.jarvisOrb !== false }); c.addEventListener('change', () => Store.setSetting('jarvisOrb', c.checked)); return c; })(), 'Klick öffnet den Chat; ziehen verschiebt sie'),
+      row('Adresse von Jarvis', (() => { const i = h('input', { type: 'url', value: st.jarvisUrl || '', placeholder: window.JARVIS_URL || 'https://…', spellcheck: false }); i.addEventListener('change', () => Store.setSetting('jarvisUrl', i.value.trim())); return i; })(), 'leer = Standard; später z. B. der Jarvis in Wealth'),
       row('Klick-Ton beim Erledigen (PC)', chk('soundDone')),
       Subs.settingsSection(),
       h('h4', null, 'Daten'),

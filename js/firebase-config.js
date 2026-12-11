@@ -7,3 +7,5 @@ window.FIREBASE_CONFIG = {
   messagingSenderId: "998744315600",
   appId: "1:998744315600:web:d2b25234637eead89fb0d5",
 };
+/* Jarvis-Kugel: Adresse des Jarvis-Servers (leer = keine Kugel). Überschreibbar unter ⚙ Einstellungen → „Adresse von Jarvis“. */
+window.JARVIS_URL = "https://kalender-mcp.arthur-konrad-wagner.workers.dev/jarvis";

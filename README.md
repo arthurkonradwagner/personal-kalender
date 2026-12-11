@@ -11,6 +11,7 @@ Doppelklick auf **index.html** öffnet den Kalender im Browser (Chrome, Edge ode
 - **Feiertage:** gesetzliche Feiertage in Deutschland, je nach Bundesland (Einstellungen)
 - **Erinnerungen:** Hinweis mit Ton, solange der Kalender im Browser offen ist
 - **Aufgaben rechts:** Tabs Heute, Geplant, Alle, Erledigt, eigene Listen mit Farben, Priorität, Unteraufgaben, Notizen. Schnelleingabe versteht z. B. `Zahnarzt anrufen morgen 14:00 !1 #Privat`
+- **Jarvis-Kugel:** unten rechts schwebt die schwarze Jarvis-Kugel mit Goldrand (wie in Wealth). Klick öffnet einen kleinen Chat: „Morgen 14 Uhr Zahnarzt“, „Was steht diese Woche an?“. Jarvis trägt über seinen eigenen Server ein (Adresse in `js/firebase-config.js`, überschreibbar unter ⚙ Einstellungen → „Adresse von Jarvis“), ändert oder löscht Bestehendes nur auf ausdrücklichen Wunsch. Ziehen verschiebt die Kugel, das Mikrofon diktiert.
 - **KI-Eingabe:** Mit einem eigenen Claude- oder Gemini-Schlüssel (⚙ Einstellungen → „KI für Aufgaben“) kannst du ganz frei eintippen, z. B. „Freitag nach der Arbeit Geschenk für Mama kaufen und Dienstag 14 Uhr Zahnarzt“. Die KI legt daraus Aufgaben und Termine am richtigen Tag an. Ohne Schlüssel oder ohne Internet greift die normale Erkennung.
 - **Tagesfortschritt:** der Ring oben rechts zeigt, wie viel Prozent von heute erledigt sind (Aufgaben von heute und vergangene Termine von heute)
 - **Suche, Hell/Dunkel, Rückgängig (Strg+Z)** und Tastenkürzel (Taste **?**)
