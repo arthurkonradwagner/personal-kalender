@@ -25,7 +25,7 @@ const ICS = (() => {
       else lines.push(`DTSTART:${dt(s)}`, `DTEND:${dt(e)}`);
       lines.push(fold(`SUMMARY:${escTxt(ev.title)}`));
       if (ev.location) lines.push(fold(`LOCATION:${escTxt(ev.location)}`));
-      if (ev.notes) lines.push(fold(`DESCRIPTION:${escTxt(ev.notes)}`));
+      if (ev.notes) lines.push(fold(`DESCRIPTION:${escTxt(typeof RT !== 'undefined' ? RT.plain(ev.notes) : ev.notes)}`));
       if (cal) lines.push(fold(`CATEGORIES:${escTxt(cal.name)}`));
       if (ev.color || cal) lines.push(`X-PK-COLOR:${ev.color || cal.color}`);
       const r = ev.rrule;

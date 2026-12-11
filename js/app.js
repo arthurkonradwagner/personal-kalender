@@ -146,8 +146,8 @@ const App = (() => {
         p.append(h('div', { class: 'pop-line' }, '📍 ', h('a', { href: 'https://www.google.com/maps/search/' + encodeURIComponent(ev.location), target: '_blank', rel: 'noopener' }, ev.location)));
       }
       if (ev.reminder != null) p.append(h('div', { class: 'pop-line' }, '🔔 ', ev.reminder === 0 ? 'Zu Beginn' : ev.reminder >= 1440 ? `${ev.reminder / 1440} Tag(e) vorher` : ev.reminder >= 60 ? `${ev.reminder / 60} Std. vorher` : `${ev.reminder} Min. vorher`));
-      if (ev.notes) p.append(h('div', { class: 'pop-notes' }, ev.notes));
-      if (o.ov && o.ov.notes) p.append(h('div', { class: 'pop-notes pop-own' }, h('small', null, 'Meine Notiz'), o.ov.notes));
+      if (ev.notes) p.append(RT.view(ev.notes, 'pop-notes'));
+      if (o.ov && o.ov.notes) p.append(h('div', { class: 'pop-notes pop-own' }, h('small', null, 'Meine Notiz'), RT.view(o.ov.notes)));
       p.append(h('div', { class: 'pop-line muted' }, h('span', { class: 'dot', style: { background: o.cal.color } }), ' ', o.cal.name));
     }
     p.hidden = false;
@@ -155,7 +155,7 @@ const App = (() => {
   }
   function overlayEditor(o, p) {
     if (p.querySelector('.pop-edit')) return;
-    const notes = h('textarea', { rows: 3, placeholder: 'Eigene Notiz zu diesem Termin' }, (o.ov && o.ov.notes) || '');
+    const notes = RT.editor({ value: (o.ov && o.ov.notes) || '', placeholder: 'Eigene Notiz zu diesem Termin' });
     const exam = h('input', { type: 'checkbox', checked: !!o.exam });
     const save = () => {
       // gleich wie die Erkennung = keine eigene Markierung speichern, dann folgt sie weiter den Prüfungswörtern

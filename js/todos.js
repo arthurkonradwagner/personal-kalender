@@ -5,6 +5,7 @@ const Todos = (() => {
   const { h } = U;
   const PRIO = { 0: { name: 'Keine', color: 'var(--muted)' }, 1: { name: 'Hoch', color: '#e53935' }, 2: { name: 'Mittel', color: '#fb8c00' }, 3: { name: 'Niedrig', color: '#1e88e5' } };
   let expanded = null;
+  const openDesc = new Set(); // Aufgaben, deren Beschreibung aufgeklappt ist
   let lastPct = null;
 
   const todayKey = () => U.dateKey(new Date());
@@ -297,8 +298,13 @@ const Todos = (() => {
     const prj = t.projectId && Projects.get(t.projectId);
     if (prj) meta.append(h('span', { class: 'tm-prj', title: 'Projekt ' + prj.title, style: { '--c': prj.color } }, '◆ ', prj.title));
 
-    const main = h('div', { class: 'todo-main' }, h('div', { class: 'todo-title' }, t.title || '(Ohne Titel)'),
-      t.notes && expanded !== t.id ? h('div', { class: 'todo-desc' }, t.notes) : null, meta.childNodes.length ? meta : null);
+    // Beschreibung eingeklappt; das kleine Plus neben dem Titel klappt sie auf
+    const hasDesc = t.notes && t.notes.trim() && expanded !== t.id;
+    const descOn = hasDesc && openDesc.has(t.id);
+    const plus = hasDesc ? h('button', { class: 'desc-toggle' + (descOn ? ' on' : ''), type: 'button', title: descOn ? 'Beschreibung ausblenden' : 'Beschreibung anzeigen', 'aria-expanded': descOn ? 'true' : 'false' }) : null;
+    if (plus) plus.addEventListener('click', (e) => { e.stopPropagation(); openDesc.has(t.id) ? openDesc.delete(t.id) : openDesc.add(t.id); render(); });
+    const main = h('div', { class: 'todo-main' }, h('div', { class: 'todo-title' }, h('span', null, t.title || '(Ohne Titel)'), plus),
+      descOn ? RT.view(t.notes, 'todo-desc') : null, meta.childNodes.length ? meta : null);
     main.addEventListener('click', () => { expanded = expanded === t.id ? null : t.id; render(); });
 
     const del = h('button', { class: 'icon-btn small todo-del', title: 'Löschen' }, h('svg', { viewBox: '0 0 24 24', html: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>' }));
@@ -334,7 +340,7 @@ const Todos = (() => {
     const d = h('div', { class: 'todo-detail' });
     const title = h('input', { class: 'td-title', value: t.title, placeholder: 'Titel' });
     title.addEventListener('change', () => Store.updateTodo(t.id, { title: title.value.trim() || t.title }));
-    const notes = h('textarea', { class: 'td-notes', placeholder: 'Beschreibung …', rows: 2 }, t.notes || '');
+    const notes = RT.editor({ value: t.notes || '', placeholder: 'Beschreibung …', cls: 'td-notes' });
     notes.addEventListener('change', () => Store.updateTodo(t.id, { notes: notes.value }));
     const due = h('input', { type: 'date', value: t.due || '' });
     due.addEventListener('change', () => Store.updateTodo(t.id, { due: due.value || null }));
@@ -412,7 +418,10 @@ const Todos = (() => {
   const WHEN = [['Heute', 0], ['Morgen', 1], ['In 1 Woche', 7], ['In 2 Wochen', 14]];
 
   function bindAdd() {
-    const form = U.$('#todoAddForm'), input = U.$('#todoAddInput'), notesIn = U.$('#todoAddNotes');
+    const form = U.$('#todoAddForm'), input = U.$('#todoAddInput');
+    const notesIn = RT.editor({ placeholder: 'Beschreibung …', cls: 'ta-notes' });
+    notesIn.id = 'todoAddNotes'; notesIn.hidden = true;
+    U.$('#todoAddNotes').replaceWith(notesIn);
     const descBtn = U.$('#todoAddDescBtn'), whenEl = U.$('#todoAddWhen'), weekEl = U.$('#todoAddWeek'), calEl = U.$('#todoAddCal');
     const extrasEl = U.$('#todoAddExtras'), extraEl = U.$('#todoAddExtra'), sumEl = U.$('#todoAddSum'), panel = U.$('#todoPanel');
     const mobile = window.matchMedia('(max-width: 820px)');
@@ -531,11 +540,11 @@ const Todos = (() => {
       form.classList.toggle('has-text', !!(input.value.trim() || notesIn.value.trim() || Object.keys(picked).length));
     }
 
-    const grow = () => { notesIn.style.height = 'auto'; notesIn.style.height = Math.min(notesIn.scrollHeight, 180) + 'px'; };
+    const grow = () => {};
     const showDesc = (on) => { notesIn.hidden = !on; descBtn.hidden = on; };
     descBtn.addEventListener('click', () => { showDesc(true); notesIn.focus(); });
     notesIn.addEventListener('input', () => { grow(); form.classList.toggle('has-text', true); });
-    notesIn.addEventListener('blur', () => { if (!notesIn.value.trim()) showDesc(false); });
+    notesIn.addEventListener('focusout', (e) => { if (!notesIn.contains(e.relatedTarget) && !notesIn.value.trim()) showDesc(false); });
 
     // Handy: Eingabe als Blatt von unten
     let openedAt = 0;

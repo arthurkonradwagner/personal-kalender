@@ -313,6 +313,15 @@ const Views = (() => {
         return sel.has(t.id) ? [t, ...[...sel].filter((id) => id !== t.id).map(Store.todo).filter(Boolean)] : [t];
       },
     };
+    // Beschreibung eingeklappt, das Plus neben dem Titel klappt sie auf
+    const openDesc = new Set();
+    const descBtn = (t) => {
+      const on = openDesc.has(t.id);
+      const b = h('button', { class: 'desc-toggle' + (on ? ' on' : ''), type: 'button', title: on ? 'Beschreibung ausblenden' : 'Beschreibung anzeigen', 'aria-expanded': on ? 'true' : 'false' });
+      b.addEventListener('pointerdown', (e) => e.stopPropagation());
+      b.addEventListener('click', (e) => { e.stopPropagation(); on ? openDesc.delete(t.id) : openDesc.add(t.id); rebuild(); });
+      return b;
+    };
     const build = () => {
       const list = Store.state.todos.filter((t) => t.due === U.dateKey(d))
         .sort((a, b) => (a.done - b.done) || ((a.time || '99') < (b.time || '99') ? -1 : (a.time || '99') > (b.time || '99') ? 1 : 0) || (a.priority || 9) - (b.priority || 9));
@@ -321,8 +330,8 @@ const Views = (() => {
         const l = Store.todoList(t.listId);
         const row = h('div', { class: 'ts-item' + (t.done ? ' done' : ''), dataset: { id: t.id }, style: { '--c': t.color || (l ? l.color : 'var(--accent)') } },
           h('button', { class: 'ts-check', title: 'Erledigt' }, t.done ? '✓' : ''),
-          h('div', { class: 'ts-body' }, h('div', { class: 'ts-title' }, t.title),
-            t.notes ? h('div', { class: 'ts-desc' }, t.notes) : null,
+          h('div', { class: 'ts-body' }, h('div', { class: 'ts-title' }, h('span', null, t.title), t.notes && t.notes.trim() ? descBtn(t) : null),
+            openDesc.has(t.id) && t.notes ? RT.view(t.notes, 'ts-desc') : null,
             h('div', { class: 'ts-meta' }, [t.time ? '🕒 ' + t.time : null, l ? l.name : null, t.priority === 1 ? '⚑ Hoch' : null].filter(Boolean).join(' · '))),
           h('button', { class: 'icon-btn small ts-act ts-edit', title: 'Bearbeiten',
             onclick: () => Dialogs.quickTodo(d, rebuild, t) },
@@ -390,7 +399,7 @@ const Views = (() => {
   function todoDragSource(row, t, picker) {
     row.addEventListener('contextmenu', (e) => e.preventDefault());
     row.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || e.target.closest('.ts-check, .ts-act')) return;
+      if (e.button !== 0 || e.target.closest('.ts-check, .ts-act, .desc-toggle')) return;
       const x0 = e.clientX, y0 = e.clientY, touch = e.pointerType !== 'mouse';
       if (!touch) e.preventDefault(); // kein Text markieren
       let timer = null, drag = null;
