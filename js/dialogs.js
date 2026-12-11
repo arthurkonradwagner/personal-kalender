@@ -187,7 +187,7 @@ const Dialogs = (() => {
     const location = h('input', { placeholder: 'Ort hinzufügen', value: base.location || '' });
     const reminder = h('select', null, ...[[null, 'Keine Erinnerung'], [0, 'Zu Beginn'], [5, '5 Minuten vorher'], [10, '10 Minuten vorher'], [15, '15 Minuten vorher'], [30, '30 Minuten vorher'], [60, '1 Stunde vorher'], [120, '2 Stunden vorher'], [1440, '1 Tag vorher'], [10080, '1 Woche vorher']]
       .map(([v, l]) => h('option', { value: v ?? '', selected: (base.reminder ?? null) === v }, l)));
-    const notes = h('textarea', { placeholder: 'Beschreibung hinzufügen', rows: 3 }, base.notes || '');
+    const notes = RT.editor({ value: base.notes || '', placeholder: 'Beschreibung hinzufügen' });
 
     const content = h('form', { class: 'editor' },
       h('div', { class: 'ed-head' }, h('h3', null, ev ? 'Termin bearbeiten' : 'Neuer Termin'), h('button', { type: 'button', class: 'icon-btn', title: 'Schließen (Esc)', onclick: () => Modal.close() }, '✕')),
@@ -200,7 +200,7 @@ const Dialogs = (() => {
       h('div', { class: 'ed-row' }, h('span', { class: 'ed-ico' }, '🎨'), picker.el),
       h('label', { class: 'ed-row' }, h('span', { class: 'ed-ico' }, '📍'), location),
       h('label', { class: 'ed-row' }, h('span', { class: 'ed-ico' }, '🔔'), reminder),
-      h('label', { class: 'ed-row' }, h('span', { class: 'ed-ico' }, '📝'), notes),
+      h('div', { class: 'ed-row ed-notes' }, h('span', { class: 'ed-ico' }, '📝'), notes),
       h('div', { class: 'ed-actions' },
         ev ? h('button', { type: 'button', class: 'btn btn-danger-ghost', onclick: () => { Modal.close(); App.deleteOccurrence(occ); } }, 'Löschen') : null,
         ev ? h('button', { type: 'button', class: 'btn btn-ghost', onclick: () => { Modal.close(); App.duplicateEvent(ev); } }, 'Duplizieren') : null,
@@ -245,7 +245,7 @@ const Dialogs = (() => {
       App.toast('Termin aktualisiert');
     });
 
-    return Modal.open(content, { width: 660, onClose, cls: 'modal-editor' });
+    return Modal.open(content, { width: 820, onClose, cls: 'modal-editor' });
   }
 
   function customRecur(r, start) {
@@ -361,7 +361,7 @@ const Dialogs = (() => {
     const list = Store.todoList(listId);
     let color = edit ? edit.color || null : null;
     const title = h('input', { placeholder: 'Was ist zu tun?', maxlength: 200, autofocus: true, value: edit ? edit.title : '' });
-    const notes = h('textarea', { placeholder: 'Beschreibung (optional)', rows: 2 }, edit ? edit.notes || '' : '');
+    const notes = RT.editor({ value: edit ? edit.notes || '' : '', placeholder: 'Beschreibung (optional)' });
     const picker = colorPicker(color, list ? list.color : '#616161', (c) => { color = c; }, 'Standardfarbe');
     const content = h('form', { class: 'simple-form quick-todo' },
       h('h3', null, edit ? 'Aufgabe bearbeiten' : 'Aufgabe hinzufügen'),
@@ -393,7 +393,7 @@ const Dialogs = (() => {
       App.toast('Aufgabe hinzugefügt');
       onAdded && onAdded(t);
     });
-    Modal.open(content, { width: 420, cls: 'modal-quick-todo' });
+    Modal.open(content, { width: 640, cls: 'modal-quick-todo' });
   }
 
   // ---------- Einstellungen ----------
