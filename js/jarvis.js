@@ -9,7 +9,7 @@ const Jarvis = (() => {
   const KEY = 'pk-jarvis-chat';
   const MAX_KEEP = 20;
   let orb = null, panel = null, list = null, input = null, sendBtn = null, micBtn = null;
-  let busy = false, open = false;
+  let busy = false;
   let messages = [];
 
   const url = () => (Store.state.settings.jarvisUrl || window.JARVIS_URL || '').trim();
@@ -21,9 +21,11 @@ const Jarvis = (() => {
   function save() { try { sessionStorage.setItem(KEY, JSON.stringify(messages.slice(-MAX_KEEP))); } catch (e) { /* voll */ } }
 
   // ---------- Kugel ----------
+  const orbEl = (cls = '') => h('span', { class: 'jarvis-orb ' + cls }, h('span', { class: 'jarvis-orb__bands' }), h('span', { class: 'jarvis-orb__core' }));
+  const moveOrb = (x, y) => Object.assign(orb.style, { left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto' });
+
   function buildOrb() {
-    orb = h('button', { class: 'jarvis-dock', type: 'button', title: 'Jarvis', 'aria-label': 'Jarvis öffnen' },
-      h('span', { class: 'jarvis-orb' }, h('span', { class: 'jarvis-orb__bands' }), h('span', { class: 'jarvis-orb__core' })));
+    orb = h('button', { class: 'jarvis-dock', type: 'button', title: 'Jarvis', 'aria-label': 'Jarvis öffnen' }, orbEl());
     placeOrb();
     // Ziehen verschiebt die Kugel (Lage relativ, auf allen Geräten gleich), kurzer Klick öffnet den Chat
     let start = null;
@@ -39,8 +41,7 @@ const Jarvis = (() => {
       start.moved = true;
       orb.dataset.dragging = '';
       const s = orb.offsetWidth, W = innerWidth - s, H = innerHeight - s;
-      const x = Math.min(Math.max(0, e.clientX - start.dx), W), y = Math.min(Math.max(0, e.clientY - start.dy), H);
-      Object.assign(orb.style, { left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto' });
+      moveOrb(Math.min(Math.max(0, e.clientX - start.dx), W), Math.min(Math.max(0, e.clientY - start.dy), H));
     });
     orb.addEventListener('pointerup', () => {
       if (!start) return;
@@ -59,7 +60,7 @@ const Jarvis = (() => {
     const p = Store.state.settings.jarvisPos;
     if (!p || typeof p.rx !== 'number') { for (const k of ['left', 'top', 'right', 'bottom']) orb.style[k] = ''; return; }
     const s = orb.offsetWidth || 72;
-    Object.assign(orb.style, { left: p.rx * Math.max(0, innerWidth - s) + 'px', top: p.ry * Math.max(0, innerHeight - s) + 'px', right: 'auto', bottom: 'auto' });
+    moveOrb(p.rx * Math.max(0, innerWidth - s), p.ry * Math.max(0, innerHeight - s));
   }
 
   // ---------- Chat ----------
@@ -74,7 +75,7 @@ const Jarvis = (() => {
       h('svg', { viewBox: '0 0 24 24', html: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>' })) : null;
     panel = h('section', { class: 'jarvis-panel', hidden: true, 'aria-label': 'Jarvis' },
       h('header', null,
-        h('span', { class: 'jarvis-orb jarvis-orb--klein' }, h('span', { class: 'jarvis-orb__bands' }), h('span', { class: 'jarvis-orb__core' })),
+        orbEl('jarvis-orb--klein'),
         h('span', { class: 'jarvis-title' }, 'Jarvis'),
         h('button', { type: 'button', class: 'jarvis-clear', title: 'Neues Gespräch', onclick: clear }, 'Neu'),
         h('button', { type: 'button', class: 'jarvis-close', title: 'Schließen (Esc)', 'aria-label': 'Schließen', onclick: () => toggle(false) }, '×')),
@@ -96,10 +97,9 @@ const Jarvis = (() => {
 
   function toggle(force) {
     if (!panel) buildPanel();
-    open = typeof force === 'boolean' ? force : !open;
-    panel.hidden = !open;
-    orb.classList.toggle('open', open);
-    if (open) setTimeout(() => input.focus(), 30);
+    panel.hidden = typeof force === 'boolean' ? !force : !panel.hidden;
+    orb.classList.toggle('open', !panel.hidden);
+    if (!panel.hidden) setTimeout(() => input.focus(), 30);
   }
   function clear() { messages = []; save(); render(); input.focus(); }
 
@@ -147,13 +147,14 @@ const Jarvis = (() => {
   // ---------- Start ----------
   function sync() {
     if (shown() && !orb) { load(); buildOrb(); }
-    else if (!shown() && orb) { orb.remove(); orb = null; if (panel) { panel.remove(); panel = null; open = false; } }
+    else if (!shown() && orb) { orb.remove(); orb = null; if (panel) { panel.remove(); panel = null; } }
     else placeOrb();
   }
   function init() {
     sync();
     Store.subscribe((kind) => { if (kind === 'settings' || kind === 'remote') sync(); });
-    addEventListener('resize', placeOrb);
+    let raf = 0;
+    addEventListener('resize', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(placeOrb); });
   }
 
   return { init, toggle };
