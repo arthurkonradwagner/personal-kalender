@@ -148,7 +148,9 @@ const Sync = (() => {
   }
 
   function logout() { if (auth) auth.signOut(); }
+  // frisches ID-Token für eigene Dienste (Jarvis); Firebase erneuert es selbst
+  const idToken = () => (user ? user.getIdToken() : Promise.resolve(null));
   const info = () => ({ enabled, email: user ? user.email : null, status });
 
-  return { init, logout, info };
+  return { init, logout, info, idToken };
 })();

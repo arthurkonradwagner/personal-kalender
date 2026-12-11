@@ -542,6 +542,7 @@ const App = (() => {
     setInterval(tick, 30000);
     Sync.init();
     Subs.init();
+    Jarvis.init();
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       // Neue Version gefunden: einmal automatisch neu laden
       const hadController = !!navigator.serviceWorker.controller;
