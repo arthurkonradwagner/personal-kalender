@@ -8,7 +8,24 @@ const RT = (() => {
   // Telefonnummer: beginnt mit + oder 0, mindestens 7 Ziffern (Daten wie 2024-2026 oder 14.12. bleiben Text)
   const PHONE = /(?:\+|\b0)\d[\d /-]{5,}\d/g;
 
-  // Text mit antippbaren Telefonnummern (nur in der Anzeige, nicht im Editor)
+  // Webadresse (z. B. Zoom-Link); Satzzeichen am Ende gehören nicht dazu
+  const URL_RE = /https?:\/\/[^\s<>"]*[^\s<>".,;:!?)\]]/g;
+
+  // Text mit antippbaren Links und Telefonnummern (nur in der Anzeige, nicht im Editor)
+  function linkify(text, parent) {
+    let at = 0;
+    for (const m of text.matchAll(URL_RE)) {
+      phones(text.slice(at, m.index), parent);
+      const a = document.createElement('a');
+      a.href = m[0]; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.className = 'rt-link'; a.title = m[0];
+      a.textContent = m[0]; // voller Text bleibt beim Markieren/Kopieren erhalten, gekürzt wird nur per CSS
+      a.addEventListener('click', (e) => e.stopPropagation());
+      parent.append(a);
+      at = m.index + m[0].length;
+    }
+    phones(text.slice(at), parent);
+  }
+
   function phones(text, parent) {
     let at = 0;
     for (const m of text.matchAll(PHONE)) {
@@ -30,7 +47,7 @@ const RT = (() => {
     parts.forEach((p, i) => {
       if (!p) return;
       const box = i % 2 ? document.createElement('strong') : parent;
-      if (links) phones(p, box); else box.append(document.createTextNode(p));
+      if (links) linkify(p, box); else box.append(document.createTextNode(p));
       if (box !== parent) parent.append(box);
     });
   }
