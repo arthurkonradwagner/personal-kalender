@@ -76,12 +76,32 @@ const ICS = (() => {
     return { d, allDay, tz };
   }
 
+  // Einladungen (Zoom, Teams, Meet): Beitritts-Link, Organisator und Teilnehmer in die Beschreibung
+  const MEET_RE = /https?:\/\/[^\s<>"]*(?:zoom\.us|teams\.microsoft\.com|teams\.live\.com|meet\.google\.com|webex\.com)[^\s<>"]*/i;
+  function person(value, params) {
+    const cn = /(?:^|;)CN=("[^"]*"|[^;:]*)/i.exec(params || '');
+    const mail = value.replace(/^mailto:/i, '').trim().toLowerCase();
+    return { name: cn ? cn[1].replace(/"/g, '').trim() : '', mail, state: (/PARTSTAT=([\w-]+)/i.exec(params || '') || [])[1]?.toUpperCase() || '' };
+  }
+  function meetingNotes(P, att) {
+    // Google hängt einen Block aus -::~:~::~ und „Please do not edit this section“ an: weg damit
+    let notes = unescTxt(P.DESCRIPTION?.value || '').replace(/^-::~[:~]*::-$/gm, '').replace(/^Please do not edit this section\.?$/gim, '').replace(/\n{3,}/g, '\n\n').trim();
+    const link = ['X-GOOGLE-CONFERENCE', 'X-MICROSOFT-SKYPETEAMSMEETINGURL', 'X-MICROSOFT-ONLINEMEETINGCONFLINK'].map((k) => P[k]?.value).find(Boolean)
+      || (MEET_RE.exec(unescTxt(P.LOCATION?.value || '')) || MEET_RE.exec(notes) || [])[0];
+    const top = link && !notes.includes(link) ? 'Beitreten: ' + link : '';
+    const org = P.ORGANIZER && person(P.ORGANIZER.value, P.ORGANIZER.params);
+    const who = att.filter((a) => !org || a.mail !== org.mail).map((a) => a.name || a.mail).filter(Boolean);
+    const bottom = [org && (org.name || org.mail) ? 'Organisator: ' + (org.name || org.mail) : '', who.length ? 'Teilnehmer: ' + who.join(', ') : ''].filter(Boolean).join('\n');
+    return [top, notes, bottom].filter(Boolean).join('\n\n');
+  }
+
   function importText(text, calId) {
     const raw = text.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '').split(/\r?\n/);
     const events = [];
-    let cur = null, inAlarm = false;
+    let cur = null, inAlarm = false, owner = '';
     for (const line of raw) {
-      if (line === 'BEGIN:VEVENT') { cur = { props: {}, ex: [] }; continue; }
+      if (line.startsWith('X-WR-CALNAME:')) owner = line.slice(13).trim().toLowerCase(); // bei Google = eigene Mailadresse
+      if (line === 'BEGIN:VEVENT') { cur = { props: {}, ex: [], att: [] }; continue; }
       if (line === 'END:VEVENT') { if (cur) events.push(cur); cur = null; continue; }
       if (!cur) continue;
       if (line === 'BEGIN:VALARM') { inAlarm = true; continue; }
@@ -92,6 +112,7 @@ const ICS = (() => {
       const [name, ...pp] = left.split(';');
       const params = pp.join(';');
       if (inAlarm) { if (name === 'TRIGGER') cur.trigger = value; continue; }
+      if (name === 'ATTENDEE') { cur.att.push(person(value, params)); continue; }
       if (name === 'EXDATE') { value.split(',').forEach((v) => { const p = parseDt(v, params); if (p) cur.ex.push(U.dateKey(p.d)); }); continue; }
       cur.props[name] = { value, params };
     }
@@ -113,10 +134,12 @@ const ICS = (() => {
       } else endDate = allDay ? st.d : U.addMinutes(st.d, 60);
       if (allDay && endDate < st.d) endDate = st.d;
 
+      // abgesagte Einladungen nicht übernehmen
+      if (owner && c.att.some((a) => a.mail === owner && a.state === 'DECLINED')) continue;
       const ev = {
         id: U.uid(), calId, title: unescTxt(P.SUMMARY?.value || '(Ohne Titel)'), allDay,
         start: allDay ? U.dateKey(st.d) : U.dtKey(st.d), end: allDay ? U.dateKey(endDate) : U.dtKey(endDate),
-        location: unescTxt(P.LOCATION?.value || ''), notes: unescTxt(P.DESCRIPTION?.value || ''), categories: unescTxt(P.CATEGORIES?.value || ''),
+        location: unescTxt(P.LOCATION?.value || ''), notes: meetingNotes(P, c.att), categories: unescTxt(P.CATEGORIES?.value || ''),
         color: /^#[0-9a-f]{6}$/i.test(P['X-PK-COLOR']?.value || '') ? P['X-PK-COLOR'].value : null,
         rrule: null, exdates: c.ex, reminder: null,
       };
