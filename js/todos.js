@@ -305,7 +305,10 @@ const Todos = (() => {
     if (plus) plus.addEventListener('click', (e) => { e.stopPropagation(); openDesc.has(t.id) ? openDesc.delete(t.id) : openDesc.add(t.id); render(); });
     const main = h('div', { class: 'todo-main' }, h('div', { class: 'todo-title' }, h('span', null, t.title || '(Ohne Titel)'), plus),
       descOn ? RT.view(t.notes, 'todo-desc') : null, meta.childNodes.length ? meta : null);
-    main.addEventListener('click', () => { expanded = expanded === t.id ? null : t.id; render(); });
+    main.addEventListener('click', () => {
+      if (String(getSelection()).trim()) return; // Text markiert, nicht klappen
+      expanded = expanded === t.id ? null : t.id; render();
+    });
 
     const del = h('button', { class: 'icon-btn small todo-del', title: 'Löschen' }, h('svg', { viewBox: '0 0 24 24', html: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>' }));
     del.addEventListener('click', (e) => { e.stopPropagation(); Store.removeTodo(t.id); App.toast('Aufgabe gelöscht', { undo: true }); });
@@ -316,7 +319,7 @@ const Todos = (() => {
     if (expanded === t.id) el.append(detail(t));
 
     if (sortable) {
-      el.draggable = true;
+      el.draggable = !descOn && expanded !== t.id; // offene Beschreibung: langer Druck markiert Text statt zu ziehen
       el.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/todo', t.id); el.classList.add('dragging'); });
       el.addEventListener('dragend', () => el.classList.remove('dragging'));
       el.addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes('text/todo')) { e.preventDefault(); el.classList.add('drop-target'); } });
