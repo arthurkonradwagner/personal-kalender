@@ -16,6 +16,7 @@ const tests = {
   'fett und Aufzählung': () => assert.deepEqual(links('- **0676-1234567**'), ['tel:06761234567']),
   'zwei Nummern': () => assert.deepEqual(links('0664 1111111 oder 0699 2222222'), ['tel:06641111111', 'tel:06992222222']),
   'Datum, Uhrzeit, Jahre bleiben Text': () => assert.deepEqual(links('14.12.2026 um 10:00, 2024-2026, Raum 012'), []),
+  'Zoom-Link wird Link, Ziffern darin keine Telefonnummer': () => assert.deepEqual(links('https://x.zoom.us/j/0698768263?pwd=Ab1. Tel 0664 1234567'), ['https://x.zoom.us/j/0698768263?pwd=Ab1', 'tel:06641234567']),
   'Editor-Ansicht ohne Links': () => assert.equal(JSON.stringify(RT.render('0664 1234567')).includes('"tag":"a"'), false),
 };
 let bad = 0;
