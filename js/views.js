@@ -397,9 +397,10 @@ const Views = (() => {
   // Länger auf der Aufgabe halten (Maus oder Finger); mit der Maus geht auch einfach losziehen.
   // Das Blatt blendet sich aus, die Aufgabe hängt am Zeiger und landet auf dem Tag, über dem man loslässt.
   function todoDragSource(row, t, picker) {
-    row.addEventListener('contextmenu', (e) => e.preventDefault());
+    // Aufgeklappte Beschreibung: langer Druck markiert Text (Kopieren, Anrufen) statt zu ziehen
+    row.addEventListener('contextmenu', (e) => { if (!e.target.closest('.ts-desc')) e.preventDefault(); });
     row.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || e.target.closest('.ts-check, .ts-act, .desc-toggle')) return;
+      if (e.button !== 0 || e.target.closest('.ts-check, .ts-act, .desc-toggle, .ts-desc')) return;
       const x0 = e.clientX, y0 = e.clientY, touch = e.pointerType !== 'mouse';
       if (!touch) e.preventDefault(); // kein Text markieren
       let timer = null, drag = null;

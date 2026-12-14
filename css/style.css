@@ -724,6 +724,7 @@ body.no-todos .todo-panel { margin-right: calc(-1 * var(--todo-w)); }
 .ts-title { font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 .ts-desc { font-size: 13px; line-height: 1.45; color: var(--muted); margin-top: 3px; white-space: pre-line; overflow-wrap: anywhere; }
 .ts-item.done .ts-desc { opacity: .6; }
+.ts-desc, .todo-desc { cursor: text; user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
 .ts-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
 .ts-item { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .ts-item.ts-sel { background: color-mix(in srgb, var(--accent) 16%, var(--surface-2)); box-shadow: inset 3px 0 0 var(--c), inset 0 0 0 2px var(--accent); }
@@ -966,6 +967,7 @@ html[data-intro="wait"] #app, html[data-intro="wait"] .bottom-nav { visibility: 
 .rt ul { margin: 2px 0; padding-left: 1.25em; }
 .rt li { margin: 1px 0; }
 .rt li::marker { color: var(--accent); }
+.rt a.rt-tel { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 .rt-edit { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; border: 1px solid var(--border); background: var(--surface-2); border-radius: 10px; transition: border-color .15s, background .15s; }
 .rt-edit.focus { border-color: var(--accent); background: var(--surface); }
 .rt-area { outline: none; padding: 9px 11px 6px; min-height: 64px; max-height: 40vh; overflow-y: auto; line-height: 1.5; cursor: text; color: var(--text); }

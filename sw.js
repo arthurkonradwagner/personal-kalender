@@ -1,5 +1,5 @@
 /* Service Worker: App läuft auch offline. Bei Änderungen VERSION erhöhen. */
-const VERSION = 'pk-v54';
+const VERSION = 'pk-v55';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css', 'css/matt-gold.css', 'css/jarvis.css',
   'js/firebase-config.js', 'js/util.js', 'js/richtext.js', 'js/sound.js', 'js/store.js', 'js/recurrence.js', 'js/holidays.js', 'js/ics.js',

@@ -5,30 +5,50 @@
 
 const RT = (() => {
   const BULLET = /^\s*[-•*]\s+/;
+  // Telefonnummer: beginnt mit + oder 0, mindestens 7 Ziffern (Daten wie 2024-2026 oder 14.12. bleiben Text)
+  const PHONE = /(?:\+|\b0)\d[\d /-]{5,}\d/g;
+
+  // Text mit antippbaren Telefonnummern (nur in der Anzeige, nicht im Editor)
+  function phones(text, parent) {
+    let at = 0;
+    for (const m of text.matchAll(PHONE)) {
+      const num = m[0].replace(/[^\d+]/g, '');
+      if (num.replace('+', '').length < 7) continue;
+      parent.append(document.createTextNode(text.slice(at, m.index)));
+      const a = document.createElement('a');
+      a.href = 'tel:' + num; a.className = 'rt-tel'; a.textContent = m[0];
+      a.addEventListener('click', (e) => e.stopPropagation()); // nicht die Karte auf-/zuklappen
+      parent.append(a);
+      at = m.index + m[0].length;
+    }
+    parent.append(document.createTextNode(text.slice(at)));
+  }
 
   // Eine Zeile mit **fett** als Knoten
-  function inline(line, parent) {
+  function inline(line, parent, links) {
     const parts = line.split(/\*\*(.+?)\*\*/g);
     parts.forEach((p, i) => {
       if (!p) return;
-      if (i % 2) { const b = document.createElement('strong'); b.textContent = p; parent.append(b); } else parent.append(document.createTextNode(p));
+      const box = i % 2 ? document.createElement('strong') : parent;
+      if (links) phones(p, box); else box.append(document.createTextNode(p));
+      if (box !== parent) parent.append(box);
     });
   }
 
   // Text -> Fragment
-  function render(text) {
+  function render(text, links) {
     const frag = document.createDocumentFragment();
     const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
     let ul = null;
     for (const line of lines) {
       if (BULLET.test(line)) {
         if (!ul) { ul = document.createElement('ul'); frag.append(ul); }
-        const li = document.createElement('li'); inline(line.replace(BULLET, ''), li); ul.append(li);
+        const li = document.createElement('li'); inline(line.replace(BULLET, ''), li, links); ul.append(li);
         continue;
       }
       ul = null;
       const div = document.createElement('div');
-      if (line) inline(line, div); else div.append(document.createElement('br'));
+      if (line) inline(line, div, links); else div.append(document.createElement('br'));
       frag.append(div);
     }
     return frag;
@@ -38,7 +58,7 @@ const RT = (() => {
   function view(text, cls) {
     const el = document.createElement('div');
     el.className = 'rt' + (cls ? ' ' + cls : '');
-    el.append(render(text));
+    el.append(render(text, true));
     return el;
   }
 
