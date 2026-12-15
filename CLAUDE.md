@@ -9,6 +9,9 @@
 - Jarvis-Kugel `js/jarvis.js`: spricht mit `window.JARVIS_URL` (Worker `kalender-mcp/` im Repo wealth, Route `/jarvis`,
   Vertrag `{messages}` → `{text, changed}`). Kalender-Logik für Claude und Jarvis liegt im Repo wealth
   (`src/modules/calendar/`), nicht hier.
+- Sprachnotizen `js/voice.js` (Bauplan `docs/prompt-sprachnotizen.md`): Liste `voiceNotes` im Dokument (synct wie
+  Termine), Ton im Worker unter `/stimme/<id>` (Adresse aus `JARVIS_URL` ohne `/jarvis`) plus IndexedDB `pk-stimme`.
+  Auslösen: Jarvis-Kugel lange drücken, „Sprachnotiz“ im Jarvis-Fenster oder Tagesfenster.
 - Tests: `node tests/<datei>.test.js` (alle in `tests/`).
 - graphify: `graphify extract . --code-only` baut `graphify-out/` (nicht im Repo). Wegen der IIFE-Module kennt der Graph
   nur die Modul-Objekte (`graphify outline js/<datei>.js`); innere Funktionen mit `grep -n` suchen.

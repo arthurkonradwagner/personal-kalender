@@ -543,6 +543,7 @@ const App = (() => {
     Sync.init();
     Subs.init();
     Jarvis.init();
+    Voice.init();
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       // Neue Version gefunden: einmal automatisch neu laden
       const hadController = !!navigator.serviceWorker.controller;
