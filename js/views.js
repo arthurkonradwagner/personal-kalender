@@ -208,6 +208,8 @@ const Views = (() => {
         const num = h('button', { class: 'day-num', title: 'Tagesansicht öffnen' }, d.getDate() === 1 ? `${d.getDate()}. ${U.MONTHS_SHORT[d.getMonth()]}` : d.getDate());
         num.addEventListener('click', (e) => { e.stopPropagation(); App.goto(d, 'day'); });
         cell.append(num);
+        const vb = Voice.badge(d);
+        if (vb) cell.append(vb);
         const list = h('div', { class: 'month-items' });
         const visible = items.length > maxItems ? maxItems - 1 : items.length;
         // Bei Platzmangel Prüfungen nie unter „+ weitere“ verstecken
@@ -578,6 +580,8 @@ const Views = (() => {
         h('div', { class: 'wd' }, U.WEEKDAYS_SHORT[d.getDay()]),
         h('button', { class: 'dn', title: 'Tagesansicht' }, d.getDate()));
       dh.querySelector('.dn').addEventListener('click', () => App.goto(d, 'day'));
+      const vb = Voice.badge(d);
+      if (vb) dh.append(vb);
       if (todoMode === 'badge') {
         const list = todosOf(d);
         if (list.length) {

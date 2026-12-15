@@ -34,25 +34,34 @@ const Jarvis = (() => {
       const r = orb.getBoundingClientRect();
       start = { x: e.clientX, y: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false };
       orb.setPointerCapture(e.pointerId);
+      // lange drücken = Sprachnotiz („Jawohl, Master“ → Piepton → Aufnahme)
+      const s0 = start;
+      s0.hold = setTimeout(() => { if (start === s0 && !s0.moved) { s0.long = true; orb.classList.add('held'); Voice.record(); } }, 550);
     });
     orb.addEventListener('pointermove', (e) => {
       if (!start) return;
       if (!start.moved && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 6) return;
+      if (start.long) return;
       start.moved = true;
+      clearTimeout(start.hold);
       orb.dataset.dragging = '';
       const s = orb.offsetWidth, W = innerWidth - s, H = innerHeight - s;
       moveOrb(Math.min(Math.max(0, e.clientX - start.dx), W), Math.min(Math.max(0, e.clientY - start.dy), H));
     });
     orb.addEventListener('pointerup', () => {
       if (!start) return;
-      const moved = start.moved;
+      const moved = start.moved, long = start.long;
+      clearTimeout(start.hold);
+      orb.classList.remove('held');
       start = null;
+      if (long) return;
       delete orb.dataset.dragging;
       if (!moved) { toggle(); return; }
       const s = orb.offsetWidth;
       Store.setSetting('jarvisPos', { rx: +(orb.offsetLeft / Math.max(1, innerWidth - s)).toFixed(4), ry: +(orb.offsetTop / Math.max(1, innerHeight - s)).toFixed(4) });
     });
-    orb.addEventListener('pointercancel', () => { start = null; delete orb.dataset.dragging; });
+    orb.addEventListener('pointercancel', () => { if (start) clearTimeout(start.hold); start = null; orb.classList.remove('held'); delete orb.dataset.dragging; });
+    orb.addEventListener('contextmenu', (e) => e.preventDefault()); // Handy: langes Drücken ohne Menü
     document.body.append(orb);
   }
   function placeOrb() {
@@ -77,6 +86,8 @@ const Jarvis = (() => {
       h('header', null,
         orbEl('jarvis-orb--klein'),
         h('span', { class: 'jarvis-title' }, 'Jarvis'),
+        h('button', { type: 'button', class: 'jarvis-voice', title: 'Sprachnotiz aufnehmen (auch: Kugel lange drücken)', onclick: () => Voice.record() },
+          h('svg', { viewBox: '0 0 24 24', html: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>' }), 'Sprachnotiz'),
         h('button', { type: 'button', class: 'jarvis-clear', title: 'Neues Gespräch', onclick: clear }, 'Neu'),
         h('button', { type: 'button', class: 'jarvis-close', title: 'Schließen (Esc)', 'aria-label': 'Schließen', onclick: () => toggle(false) }, '×')),
       list,
@@ -89,7 +100,7 @@ const Jarvis = (() => {
 
   function render() {
     list.innerHTML = '';
-    if (!messages.length) list.append(h('p', { class: 'jarvis-empty' }, 'Was darf ich eintragen? Zum Beispiel „Morgen 14 Uhr Zahnarzt“ oder „Was steht diese Woche an?“'));
+    if (!messages.length) list.append(h('p', { class: 'jarvis-empty' }, 'Was darf ich eintragen? Zum Beispiel „Morgen 14 Uhr Zahnarzt“ oder „Was steht diese Woche an?“ Für eine Sprachnotiz in deiner Stimme: oben „Sprachnotiz“ oder die Kugel lange drücken.'));
     for (const m of messages) list.append(h('div', { class: 'jarvis-msg ' + (m.role === 'user' ? 'me' : 'him') + (m.error ? ' err' : '') }, m.content));
     if (busy) list.append(h('div', { class: 'jarvis-msg him busy' }, h('i'), h('i'), h('i')));
     list.scrollTop = list.scrollHeight;

@@ -1,0 +1,141 @@
+/* Sprachnotizen (js/voice.js): Aufnahmefenster, Tagesfenster, goldenes Mikrofon an Tagen mit Notizen.
+   Stil wie die Jarvis-Kugel: mattschwarz, feiner Goldrand, Silber-Akzente; in jedem Design gleich. */
+
+.voice-badge {
+  display: inline-flex; align-items: center; gap: 2px; border: 0; cursor: pointer;
+  margin: 3px auto 0; padding: 2px 6px 2px 4px; border-radius: 999px; line-height: 1;
+  background: linear-gradient(145deg, #1a1814, #0c0c0b); color: #dcc08e;
+  box-shadow: inset 0 0 0 1px rgb(201 164 106 / .45), 0 0 10px rgb(201 164 106 / .12);
+  font: 700 10px/1 "Manrope", "Inter", system-ui, sans-serif;
+}
+.voice-badge svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.voice-badge:hover { color: #f3dfb6; box-shadow: inset 0 0 0 1px rgb(220 192 142 / .9), 0 0 14px rgb(201 164 106 / .3); }
+.tg-dayhead .voice-badge { display: flex; }
+.month-cell { position: relative; }
+.month-cell .voice-badge { position: absolute; top: 5px; right: 4px; margin: 0; padding: 2px 4px; }
+
+/* ---------- Aufnahme ---------- */
+.voice-rec {
+  position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: 16px;
+  background: radial-gradient(ellipse at 50% 40%, rgb(30 26 20 / .86), rgb(0 0 0 / .94));
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  animation: vr-in .22s ease-out; outline: none;
+}
+.voice-rec.out { opacity: 0; transition: opacity .2s; }
+@keyframes vr-in { from { opacity: 0; } }
+.vr-card {
+  width: min(420px, 100%); text-align: center; color: #e9e2d4;
+  font-family: "Manrope", "Inter", system-ui, sans-serif;
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+}
+.vr-status { font-size: 15px; letter-spacing: .14em; text-transform: uppercase; color: #dcc08e; min-height: 1.3em; }
+.vr-orb-wrap { position: relative; width: 170px; height: 170px; display: grid; place-items: center; margin: 6px 0 2px; }
+.vr-orb { --lvl: 0; width: 132px; height: 132px; transform: scale(calc(.94 + var(--lvl) * .22)); transition: transform .09s linear; }
+.vr-ring {
+  position: absolute; inset: 0; border-radius: 50%;
+  border: 1px solid rgb(201 164 106 / .35);
+  box-shadow: 0 0 40px rgb(201 164 106 / .12), inset 0 0 30px rgb(201 164 106 / .06);
+}
+.voice-rec.live .vr-ring { animation: vr-pulse 1.8s ease-out infinite; }
+.voice-rec.quiet .vr-ring { animation-duration: 3.4s; opacity: .55; }
+@keyframes vr-pulse { 0% { transform: scale(.9); opacity: .9; } 100% { transform: scale(1.18); opacity: 0; } }
+.vr-time { font: 400 28px/1 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .04em; color: #f3ead8; }
+.vr-day { font-size: 14px; color: #c2bbae; }
+.vr-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.vr-chips button, .vr-pick {
+  border: 1px solid rgb(201 164 106 / .28); background: rgb(255 255 255 / .02); color: #c2bbae;
+  border-radius: 999px; padding: 6px 12px; font: 500 13px/1 inherit; cursor: pointer; position: relative;
+}
+.vr-chips button.on { background: linear-gradient(90deg, #8c6d3f, #c9a46a 60%, #dcc08e); color: #0b0b0b; border-color: transparent; }
+.vr-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.vr-live {
+  width: 100%; max-height: 120px; min-height: 48px; overflow-y: auto; padding: 10px 14px;
+  border-radius: 14px; background: rgb(255 255 255 / .03); border: 1px solid rgb(201 164 106 / .12);
+  font-size: 15px; line-height: 1.5; color: #ebe6dc; text-align: left; white-space: pre-wrap;
+}
+.vr-live:empty::before { content: "…"; color: #6f695f; }
+.vr-hint { font-size: 12px; color: #8f887c; }
+.vr-actions { display: flex; gap: 10px; width: 100%; margin-top: 4px; }
+.vr-btn {
+  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border-radius: 14px; padding: 13px 16px; font: 600 15px/1 "Manrope", "Inter", system-ui, sans-serif; cursor: pointer; border: 0;
+}
+.vr-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.vr-btn.gold { background: linear-gradient(90deg, #8c6d3f, #c9a46a 60%, #dcc08e); color: #0b0b0b; box-shadow: 0 6px 22px rgb(201 164 106 / .22), inset 0 1px 0 rgb(255 255 255 / .5); }
+.vr-btn.gold:hover { filter: brightness(1.06); }
+.vr-btn.ghost { background: transparent; color: #c2bbae; border: 1px solid rgb(235 220 190 / .15); }
+.vr-btn.ghost:hover { color: #ebe6dc; border-color: rgb(235 220 190 / .3); }
+
+/* ---------- Tagesfenster ---------- */
+.voice-sheet-wrap { position: fixed; inset: 0; z-index: 250; display: grid; place-items: center; padding: 16px; }
+.vs-backdrop { position: absolute; inset: 0; background: rgb(0 0 0 / .6); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.voice-sheet {
+  position: relative; width: min(520px, 100%); max-height: min(720px, calc(100dvh - 32px));
+  display: flex; flex-direction: column; color: #e9e2d4;
+  background: linear-gradient(180deg, #121110, #0b0b0b); border: 1px solid rgb(201 164 106 / .3); border-radius: 20px;
+  box-shadow: 0 30px 80px rgb(0 0 0 / .7), inset 0 1px 0 rgb(255 240 210 / .05);
+  font-family: "Manrope", "Inter", system-ui, sans-serif; animation: jarvis-in .18s ease-out;
+}
+.voice-sheet header { display: flex; align-items: center; gap: 12px; padding: 16px 16px 12px; border-bottom: 1px solid rgb(201 164 106 / .14); }
+.vs-icon { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: #dcc08e; background: radial-gradient(circle at 34% 28%, #2c2a26, #080808); box-shadow: inset 0 0 0 1px rgb(201 164 106 / .5); }
+.vs-icon svg, .voice-toast svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.vs-title { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: #dcc08e; }
+.vs-date { font-size: 16px; font-weight: 600; margin-top: 2px; }
+.voice-sheet header > div { flex: 1; min-width: 0; }
+.vs-close { background: none; border: 0; color: #a69d8c; font-size: 24px; line-height: 1; padding: 4px 10px; cursor: pointer; border-radius: 10px; }
+.vs-close:hover { color: #dcc08e; background: rgb(201 164 106 / .08); }
+.vs-list { overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.vs-empty { color: #8f887c; text-align: center; padding: 28px 8px; margin: 0; }
+.voice-sheet footer { padding: 12px; border-top: 1px solid rgb(201 164 106 / .14); display: flex; }
+
+.vn-card {
+  --p: 0; display: flex; gap: 12px; align-items: flex-start; padding: 12px;
+  border-radius: 16px; background: rgb(255 255 255 / .025); border: 1px solid rgb(235 220 190 / .07);
+}
+.vn-card.playing { border-color: rgb(201 164 106 / .35); background: rgb(201 164 106 / .05); }
+.vn-play {
+  flex: none; width: 46px; height: 46px; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center;
+  background: linear-gradient(145deg, #f6f7f9 0%, #c3c6cc 45%, #eceef1 70%, #9a9da5 100%); color: #0b0b0b;
+  box-shadow: 0 4px 14px rgb(0 0 0 / .5), inset 0 1px 0 rgb(255 255 255 / .8);
+}
+.vn-card:not(.text-only) .vn-play { background: linear-gradient(90deg, #8c6d3f, #c9a46a 60%, #dcc08e); }
+.vn-play svg { width: 20px; height: 20px; fill: currentColor; }
+.vn-play .i-pause, .vn-card.playing .vn-play .i-play { display: none; }
+.vn-card.playing .vn-play .i-pause { display: block; }
+.vn-card.loading .vn-play { animation: jarvis-breathe 1s ease-in-out infinite; }
+.vn-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.vn-title { font-weight: 600; font-size: 14.5px; line-height: 1.35; overflow-wrap: anywhere; }
+.vn-wave { height: 34px; display: flex; align-items: center; gap: 2px; cursor: pointer; }
+.vn-wave i { flex: 1; min-width: 1px; border-radius: 2px; background: rgb(235 220 190 / .2); }
+.vn-wave i.on { background: linear-gradient(180deg, #dcc08e, #9c7a45); }
+.vn-quote { font-size: 13.5px; line-height: 1.5; color: #c2bbae; white-space: pre-wrap; max-height: 7.5em; overflow: hidden; mask-image: linear-gradient(180deg, #000 70%, transparent); -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent); }
+.vn-meta { font-size: 12px; color: #8f887c; font-variant-numeric: tabular-nums; }
+.vn-tools { display: flex; flex-wrap: wrap; gap: 4px; }
+.vn-tools button, .vn-move {
+  position: relative; border: 0; background: none; color: #a69d8c; font: 500 12px/1 inherit; padding: 5px 8px; border-radius: 8px; cursor: pointer;
+}
+.vn-tools button:hover, .vn-move:hover { color: #dcc08e; background: rgb(201 164 106 / .08); }
+.vn-tools .danger:hover { color: #d26b5d; background: rgb(210 107 93 / .1); }
+.vn-move input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.vn-text { font-size: 13.5px; line-height: 1.55; color: #d8d1c4; white-space: pre-wrap; padding: 8px 10px; border-left: 2px solid rgb(201 164 106 / .4); background: rgb(255 255 255 / .02); border-radius: 0 8px 8px 0; }
+
+/* Jarvis-Fenster: Knopf „Sprachnotiz“ */
+.jarvis-panel header .jarvis-voice { display: inline-flex; align-items: center; gap: 5px; color: #dcc08e; border: 1px solid rgb(201 164 106 / .3); }
+.jarvis-panel header .jarvis-voice svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.jarvis-dock.held .jarvis-orb { transform: scale(1.14); }
+
+.voice-toast { display: flex; align-items: center; gap: 10px; color: #dcc08e; }
+
+@media (max-width: 760px) {
+  .voice-sheet-wrap { place-items: end stretch; padding: 0; }
+  .voice-sheet { width: 100%; border-radius: 22px 22px 0 0; border-width: 1px 0 0; max-height: 86dvh; padding-bottom: env(safe-area-inset-bottom); }
+  .vr-orb-wrap { width: 150px; height: 150px; }
+  .vr-orb { width: 116px; height: 116px; }
+  .month-cell .voice-badge { top: 2px; right: 1px; padding: 1px 3px; }
+  .month-cell .voice-badge svg { width: 10px; height: 10px; }
+  .jarvis-panel header .jarvis-voice { padding: 4px 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-rec.live .vr-ring { animation: none; }
+  .vr-orb { transition: none; }
+}

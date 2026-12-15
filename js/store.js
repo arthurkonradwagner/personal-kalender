@@ -39,6 +39,7 @@ const Store = (() => {
           subtasks: [{ id: U.uid(), title: 'Familie', done: false }, { id: U.uid(), title: 'Freunde', done: false }] },
       ],
       projects: [],
+      voiceNotes: [], // Sprachnotizen je Tag (Ton im Worker-Speicher, siehe js/voice.js)
       overlays: [],   // eigene Ergänzungen zu Abo-Terminen (Notiz, Prüfung); id = UID|Startzeit
       settings: {
         view: 'week', theme: 'dark', weekStart: 1, showWeekNumbers: true,
@@ -87,7 +88,7 @@ const Store = (() => {
   // ---------- Sync-Grundlage: jeder Eintrag merkt sich, wann er zuletzt geändert wurde ----------
   // _u = Änderungszeit eines Eintrags, _del = gelöschte Einträge mit Zeitpunkt, _setAt = Änderungszeit der Einstellungen.
   // Beim Abgleich gewinnt pro Eintrag die neuere Version. So kann ein alter Stand nichts Neueres mehr löschen.
-  const COLS = ['calendars', 'events', 'todoLists', 'todos', 'projects', 'overlays'];
+  const COLS = ['calendars', 'events', 'todoLists', 'todos', 'projects', 'overlays', 'voiceNotes'];
   // Einstellungen, die pro Gerät bleiben und nicht synchronisiert werden
   const LOCAL_SETTINGS = ['view', 'sidebarOpen', 'todoOpen', 'todoFilter', 'todoListFilter', 'dayStartHour'];
   const TOMB_DAYS = 120;
@@ -119,7 +120,7 @@ const Store = (() => {
     const s = state;
     return JSON.parse(JSON.stringify({
       version: s.version, calendars: s.calendars, defaultCalendar: s.defaultCalendar, events: s.events,
-      todoLists: s.todoLists, todos: s.todos, projects: s.projects || [], overlays: s.overlays || [], settings: syncedSettings(s.settings), _del: s._del || {}, _setAt: s._setAt || 0,
+      todoLists: s.todoLists, todos: s.todos, projects: s.projects || [], overlays: s.overlays || [], voiceNotes: s.voiceNotes || [], settings: syncedSettings(s.settings), _del: s._del || {}, _setAt: s._setAt || 0,
     }));
   }
   // Zwei Stände zusammenführen (a = lokal, b = Server). Nichts geht verloren, pro Eintrag gewinnt der neuere.
@@ -258,6 +259,17 @@ const Store = (() => {
     emit('events');
   }
 
+  // --- Sprachnotizen ---
+  const voiceNote = (id) => (state.voiceNotes || []).find((n) => n.id === id);
+  const voiceNotesOn = (day) => (state.voiceNotes || []).filter((n) => n.date === day).sort((a, b) => a.createdAt - b.createdAt);
+  function addVoiceNote(data) {
+    const n = { id: U.uid(), date: U.dateKey(new Date()), title: 'Sprachnotiz', text: '', createdAt: Date.now(), source: 'app', audio: null, ...data };
+    state.voiceNotes = state.voiceNotes || [];
+    state.voiceNotes.push(n); emit('voice'); return n;
+  }
+  function updateVoiceNote(id, patch) { Object.assign(voiceNote(id), patch); emit('voice'); }
+  function removeVoiceNote(id) { state.voiceNotes = (state.voiceNotes || []).filter((n) => n.id !== id); emit('voice'); }
+
   function setSetting(k, v) { state.settings[k] = v; emit('settings'); }
 
   function replaceAll(data) {
@@ -278,6 +290,7 @@ const Store = (() => {
     get state() { return state; }, subscribe, unsubscribe, emit, save, snapshot, undo, exportForSync, merge, mergeRemote,
     calendar, addCalendar, updateCalendar, removeCalendar,
     event, addEvent, updateEvent, removeEvent, overlay, setOverlay,
+    voiceNote, voiceNotesOn, addVoiceNote, updateVoiceNote, removeVoiceNote,
     todo, addTodo, updateTodo, removeTodo, toggleTodo, editedRecently,
     todoList, addTodoList, updateTodoList, removeTodoList,
     setSetting, replaceAll, reset,
