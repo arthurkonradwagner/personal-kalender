@@ -150,6 +150,52 @@ const Projects = (() => {
     });
   }
 
+  // Notizen mit Knopf „Großansicht“ (kein <label>, sonst springt der Klick ins Textfeld)
+  function notesField(notes, getTitle, commit) {
+    const big = h('button', { type: 'button', class: 'prj-big', title: 'Notizen groß anzeigen' },
+      h('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true', html: '<path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9"/>' }), 'Großansicht');
+    big.addEventListener('click', () => reader(notes, getTitle(), commit));
+    return h('div', { class: 'prj-field' }, h('div', { class: 'prj-fhead' }, h('span', null, 'Notizen'), big), notes);
+  }
+
+  // Großansicht der Notizen: lesen mit Überschriften und Aufzählung, bearbeiten im großen Feld
+  function reader(notes, titleText, commit) {
+    const body = h('div', { class: 'pn-body' });
+    const area = h('textarea', { class: 'pn-area', placeholder: 'Notizen, Ideen, Links …', 'aria-label': 'Notizen' });
+    const mode = h('button', { type: 'button', class: 'pn-act' });
+    const x = h('button', { type: 'button', class: 'pn-act pn-x', 'aria-label': 'Schließen', title: 'Schließen (Esc)' }, '✕');
+    const box = h('div', { class: 'pn-reader', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Notizen groß', tabindex: '-1' },
+      h('div', { class: 'pn-bar' }, h('div', { class: 'pn-cap' }, h('small', null, 'Notizen'), h('b', null, titleText)), h('div', { class: 'pn-acts' }, mode, x)),
+      body);
+    let editing = false;
+    const draw = () => {
+      mode.textContent = editing ? '✓ Fertig' : 'Bearbeiten';
+      if (editing) { area.value = notes.value; body.replaceChildren(area); area.focus(); return; }
+      const v = RT.view(notes.value, 'pn-text');
+      // Zeile, die ganz fett ist, wird zur Überschrift
+      for (const d of v.querySelectorAll(':scope > div')) {
+        const b = d.firstElementChild;
+        if (b && b.tagName === 'STRONG' && d.childNodes.length === 1) d.classList.add('pn-h');
+      }
+      body.replaceChildren(notes.value.trim() ? v : h('p', { class: 'pn-empty' }, 'Noch keine Notizen. Mit „Bearbeiten“ schreiben.'));
+      body.scrollTop = 0;
+    };
+    const take = () => { if (editing && area.value !== notes.value) { notes.value = area.value; commit(); } };
+    mode.addEventListener('click', () => { take(); editing = !editing; draw(); });
+    function key(e) { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); } }
+    function close() {
+      take();
+      document.removeEventListener('keydown', key, true);
+      box.classList.remove('show');
+      setTimeout(() => box.remove(), 200);
+    }
+    x.addEventListener('click', close);
+    document.addEventListener('keydown', key, true);
+    draw();
+    document.body.append(box);
+    requestAnimationFrame(() => { box.classList.add('show'); box.focus(); });
+  }
+
   // Bearbeiten: eigenes Fenster bzw. Blatt von unten
   function edit(id) {
     const p = get(id);
@@ -247,7 +293,7 @@ const Projects = (() => {
       h('div', { class: 'prj-label' }, 'Aufgaben'), linked,
       Files.section(id),
       h('div', { class: 'prj-field' }, h('span', null, 'Farbe'), colorRow(p.color, (c) => { wrap.style.setProperty('--c', c); update(id, { color: c }); })),
-      field('Notizen', notes),
+      notesField(notes, () => title.value.trim() || p.title, commit),
       h('div', { class: 'prj-foot' }, del, finish));
     Modal.open(wrap, { width: 520, cls: 'prj-modal', onClose: commit });
     // Handy: Tastatur nicht sofort aufklappen, Modal fokussiert sonst den Titel
