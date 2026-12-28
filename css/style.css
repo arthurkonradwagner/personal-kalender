@@ -839,6 +839,7 @@ body.no-todos .todo-panel { margin-right: calc(-1 * var(--todo-w)); }
 .pn-text > div { min-height: .6em; }
 .pn-text .pn-h { font-size: 1.3em; line-height: 1.35; margin: .6em 0 .35em; letter-spacing: -.01em; }
 .pn-text .pn-h:first-child { margin-top: 0; }
+.pn-text .pn-num { padding-left: 1.6em; text-indent: -1.6em; margin: .25em 0; }
 .pn-text strong { font-weight: 600; }
 .pn-text ul { margin: .35em 0 .7em; padding-left: 1.3em; }
 .pn-text li { margin: .2em 0; padding-left: .25em; }

@@ -172,10 +172,12 @@ const Projects = (() => {
       mode.textContent = editing ? '✓ Fertig' : 'Bearbeiten';
       if (editing) { area.value = notes.value; body.replaceChildren(area); area.focus(); return; }
       const v = RT.view(notes.value, 'pn-text');
-      // Zeile, die ganz fett ist, wird zur Überschrift
+      // Überschrift: Zeile ganz fett oder ganz in GROSSBUCHSTABEN; „1. …“ bekommt einen hängenden Einzug
       for (const d of v.querySelectorAll(':scope > div')) {
-        const b = d.firstElementChild;
-        if (b && b.tagName === 'STRONG' && d.childNodes.length === 1) d.classList.add('pn-h');
+        const b = d.firstElementChild, t = d.textContent.trim();
+        const caps = t.length <= 90 && /\p{Lu}.*\p{Lu}.*\p{Lu}/u.test(t) && !/\p{Ll}/u.test(t);
+        if ((b && b.tagName === 'STRONG' && d.childNodes.length === 1) || caps) d.classList.add('pn-h');
+        else if (/^\d+[.)]\s/.test(t)) d.classList.add('pn-num');
       }
       body.replaceChildren(notes.value.trim() ? v : h('p', { class: 'pn-empty' }, 'Noch keine Notizen. Mit „Bearbeiten“ schreiben.'));
       body.scrollTop = 0;
