@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="css/matt-gold.css">
 <link rel="stylesheet" href="css/jarvis.css">
 <link rel="stylesheet" href="css/voice.css">
+<link rel="stylesheet" href="css/files.css">
 <script>/* Startanimation vorbereiten, bevor das erste Bild erscheint (Sicherheitsnetz 2,5 s) */
 try { const s = (JSON.parse(localStorage.getItem('personal-kalender-v1') || '{}').settings) || {};
   if (s.intro !== false && !matchMedia('(prefers-reduced-motion: reduce)').matches) { document.documentElement.dataset.intro = 'wait'; setTimeout(() => document.documentElement.removeAttribute('data-intro'), 2500); }
@@ -208,6 +209,7 @@ try { const s = (JSON.parse(localStorage.getItem('personal-kalender-v1') || '{}'
 <script src="js/views.js"></script>
 <script src="js/ai.js"></script>
 <script src="js/projects.js"></script>
+<script src="js/files.js"></script>
 <script src="js/todos.js"></script>
 <script src="js/dialogs.js"></script>
 <script src="js/subscriptions.js"></script>

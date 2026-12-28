@@ -12,6 +12,9 @@
 - Sprachnotizen `js/voice.js` (Bauplan `docs/prompt-sprachnotizen.md`): Liste `voiceNotes` im Dokument (synct wie
   Termine), Ton im Worker unter `/stimme/<id>` (Adresse aus `JARVIS_URL` ohne `/jarvis`) plus IndexedDB `pk-stimme`.
   Auslösen: Jarvis-Kugel lange drücken, „Sprachnotiz“ im Jarvis-Fenster oder Tagesfenster.
+- Projekt-Dateien `js/files.js` + `css/files.css` (Bauplan `docs/prompt-projekt-dateien.md`): im Projekt nur `files`
+  (Metadaten), Inhalt im Worker unter `/datei/<id>` (Vorschau `<id>-t`, KV, höchstens 25 MB), auf dem Gerät Cache `pk-dateien`
+  (wird in `sw.js` beim Aufräumen ausgelassen).
 - Tests: `node tests/<datei>.test.js` (alle in `tests/`).
 - graphify: `graphify extract . --code-only` baut `graphify-out/` (nicht im Repo). Wegen der IIFE-Module kennt der Graph
   nur die Modul-Objekte (`graphify outline js/<datei>.js`); innere Funktionen mit `grep -n` suchen.
