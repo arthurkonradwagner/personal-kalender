@@ -147,7 +147,7 @@ const Sync = (() => {
     return 'Fehler: ' + (e.message || c);
   }
 
-  function logout() { if (auth) auth.signOut(); }
+  function logout() { if (auth) auth.signOut(); caches.delete('pk-dateien').catch(() => {}); } // Projekt-Dateien nicht für das nächste Konto liegen lassen
   // frisches ID-Token für eigene Dienste (Jarvis); Firebase erneuert es selbst
   const idToken = () => (user ? user.getIdToken() : Promise.resolve(null));
   const info = () => ({ enabled, email: user ? user.email : null, status });

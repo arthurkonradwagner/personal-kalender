@@ -8,6 +8,7 @@ const Files = (() => {
   const MAX = 25 * 1024 * 1024;
   const BIG = 2560, THUMB = 420;
   const CACHE = 'pk-dateien';
+  const SAFE = /^(image\/(png|jpeg|webp|gif|avif|bmp)|video\/(mp4|webm|quicktime|ogg)|application\/pdf)$/;
 
   const base = () => (Store.state.settings.jarvisUrl || window.JARVIS_URL || '').trim().replace(/\/jarvis\/?$/, '');
   const url = (id) => base() + '/datei/' + encodeURIComponent(id);
@@ -36,10 +37,9 @@ const Files = (() => {
   }
   async function objectUrl(id, mime) {
     if (urls.has(id)) return urls.get(id);
-    let b = await blob(id);
-    // nur Bilder, Videos und PDF direkt anzeigen; alles andere als neutraler Download (nie als HTML im App-Ursprung)
-    if (mime && !/^(image\/(?!svg)|video\/|application\/pdf$)/.test(mime)) b = new Blob([b], { type: 'application/octet-stream' });
-    const u = URL.createObjectURL(b);
+    // Typ nur aus fester Liste, nie aus der Antwort: alles andere als neutraler Download (nie als HTML im App-Ursprung)
+    const safe = SAFE.test(mime || '') ? mime : 'application/octet-stream';
+    const u = URL.createObjectURL(new Blob([await blob(id)], { type: safe }));
     urls.set(id, u);
     return u;
   }
@@ -144,10 +144,10 @@ const Files = (() => {
   function tile(f, onOpen) {
     const k = kind(f);
     const el = h('button', { type: 'button', class: `pf-tile pf-${k}`, title: f.name, 'aria-label': `${f.name} öffnen` });
-    if (f.thumb) {
+    if (f.thumb || kind(f) === 'img') { // Bilder ohne Vorschau (z. B. über den Connector) zeigen das Bild selbst
       const img = h('img', { alt: '', loading: 'lazy', decoding: 'async' });
       el.append(img);
-      objectUrl(f.id + '-t').then((u) => { img.src = u; img.onload = () => el.classList.add('ready'); }).catch(() => el.classList.add('broken'));
+      objectUrl(f.thumb ? f.id + '-t' : f.id, f.thumb ? 'image/webp' : f.mime).then((u) => { img.src = u; img.onload = () => el.classList.add('ready'); }).catch(() => el.classList.add('broken'));
     } else {
       el.append(h('span', { class: 'pf-doc' }, h('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', html: icon(k) }), h('b', null, ext(f.name))),
         h('span', { class: 'pf-name' }, f.name));
