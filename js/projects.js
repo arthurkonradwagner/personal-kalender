@@ -14,7 +14,7 @@ const Projects = (() => {
     list().unshift(p); save(); return p;
   }
   function update(id, patch) { Object.assign(get(id), patch); save(); }
-  function remove(id) { Store.snapshot(); S().projects = list().filter((p) => p.id !== id); save(); App.toast('Projekt gelöscht', { undo: true }); }
+  function remove(id) { const gone = get(id); Store.snapshot(); S().projects = list().filter((p) => p.id !== id); save(); App.toast('Projekt gelöscht', { undo: true }); if (gone) Files.projectRemoved(gone); }
 
   // Zeitraum: null | 'YYYY-MM' | 'YYYY'
   const now = () => new Date();
@@ -93,7 +93,7 @@ const Projects = (() => {
       h('span', { class: 'prj-title' }, p.title),
       h('span', { class: 'prj-meta' },
         h('span', { class: 'prj-hz' }, spanLabel(p), fromWealth(p) ? h('span', { class: 'prj-src' }, ' · aus Wealth') : null),
-        h('span', null, p.steps.length ? stepCount(p) : 'Noch keine Schritte')),
+        h('span', null, Files.count(p) ? h('span', { class: 'prj-clip', title: 'Dateien' }, `📎 ${Files.count(p)} · `) : null, p.steps.length ? stepCount(p) : 'Noch keine Schritte')),
       h('span', { class: 'prj-bar' }, h('i', { style: { width: progress(p) + '%' } })));
     el.addEventListener('click', () => edit(p.id));
     return el;
@@ -245,6 +245,7 @@ const Projects = (() => {
       field('Zeitraum', range),
       field('Schnellwahl', quick),
       h('div', { class: 'prj-label' }, 'Aufgaben'), linked,
+      Files.section(id),
       h('div', { class: 'prj-field' }, h('span', null, 'Farbe'), colorRow(p.color, (c) => { wrap.style.setProperty('--c', c); update(id, { color: c }); })),
       field('Notizen', notes),
       h('div', { class: 'prj-foot' }, del, finish));
