@@ -141,13 +141,25 @@ const Files = (() => {
   const icon = (k) => k === 'pdf'
     ? '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M9.5 13h5M9.5 16.5h5"/>'
     : '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>';
-  function tile(f, onOpen) {
+  // Bild ohne Vorschau (über den Connector angehängt): einmal hier verkleinern und als <id>-t ablegen
+  const healing = new Set();
+  async function healThumb(pid, f, img) {
+    if (healing.has(f.id) || Math.max(img.naturalWidth, img.naturalHeight) <= THUMB * 1.5 || !navigator.onLine) return;
+    healing.add(f.id);
+    try {
+      const t = await scaled(img, img.naturalWidth, img.naturalHeight, THUMB, 0.78);
+      await put(f.id + '-t', t, t.type);
+      const p = Projects.get(pid);
+      if (p) Projects.update(pid, { files: (p.files || []).map((x) => x.id === f.id ? { ...x, thumb: true, w: x.w || img.naturalWidth, h: x.h || img.naturalHeight } : x) });
+    } catch (e) { console.warn('Vorschau', e); }
+  }
+  function tile(f, onOpen, pid) {
     const k = kind(f);
     const el = h('button', { type: 'button', class: `pf-tile pf-${k}`, title: f.name, 'aria-label': `${f.name} öffnen` });
     if (f.thumb || kind(f) === 'img') { // Bilder ohne Vorschau (z. B. über den Connector) zeigen das Bild selbst
       const img = h('img', { alt: '', loading: 'lazy', decoding: 'async' });
       el.append(img);
-      objectUrl(f.thumb ? f.id + '-t' : f.id, f.thumb ? 'image/webp' : f.mime).then((u) => { img.src = u; img.onload = () => el.classList.add('ready'); }).catch(() => el.classList.add('broken'));
+      objectUrl(f.thumb ? f.id + '-t' : f.id, f.thumb ? 'image/webp' : f.mime).then((u) => { img.src = u; img.onload = () => { el.classList.add('ready'); if (!f.thumb && pid) healThumb(pid, f, img); }; }).catch(() => el.classList.add('broken'));
     } else {
       el.append(h('span', { class: 'pf-doc' }, h('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', html: icon(k) }), h('b', null, ext(f.name))),
         h('span', { class: 'pf-name' }, f.name));
@@ -186,7 +198,7 @@ const Files = (() => {
       const all = files.length ? h('button', { type: 'button', class: 'pf-all' }, `Alle ansehen (${files.length})`) : null;
       if (all) all.addEventListener('click', () => gallery(projectId, draw));
       const strip = files.length
-        ? h('div', { class: 'pf-strip' }, ...files.slice(-6).reverse().map((f) => tile(f, () => viewer(projectId, f.id, draw))))
+        ? h('div', { class: 'pf-strip' }, ...files.slice(-6).reverse().map((f) => tile(f, () => viewer(projectId, f.id, draw), projectId)))
         : h('div', { class: 'prj-hint' }, touch() ? 'Bilder, Videos oder Pläne anhängen.' : 'Bilder, Videos oder Pläne anhängen oder hierher ziehen.');
       box.replaceChildren(h('div', { class: 'pf-head' }, h('div', { class: 'prj-label' }, 'Dateien'), all, addBtn), strip, inp);
     };
@@ -212,7 +224,7 @@ const Files = (() => {
         h('header', { class: 'pf-ghead' },
           h('div', null, h('h3', null, p.title), h('small', null, files.length === 1 ? '1 Datei' : `${files.length} Dateien`)),
           h('div', { class: 'pf-gtools' }, addBtn, close)),
-        files.length ? h('div', { class: 'pf-grid' }, ...files.map((f) => tile(f, () => viewer(projectId, f.id, () => { draw(); onChange && onChange(); }))))
+        files.length ? h('div', { class: 'pf-grid' }, ...files.map((f) => tile(f, () => viewer(projectId, f.id, () => { draw(); onChange && onChange(); }), projectId)))
           : h('div', { class: 'pf-empty' }, 'Noch keine Dateien. Mit „＋ Dateien“ anhängen.'),
         inp);
     };
