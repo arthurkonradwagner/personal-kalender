@@ -55,6 +55,36 @@ const tests = {
     assert.equal(b.Store.overlay(key), undefined);
     assert.equal(b.Store.state.events.filter((e) => e.calId === 'boku').length, 2);   // Abo-Daten unberührt
   },
+  'BOKU verschiebt die Uhrzeit: Notiz bleibt am Termin': () => {
+    const a = boot(); const S = a.Store.state;
+    a.Store.setOverlay(occ(a, 'a').okey, { notes: 'Skript', exam: true });
+    Object.assign(S.events[S.events.length - 2], { start: '2026-11-18T10:15', end: '2026-11-18T12:00' });
+    const o = occ(a, 'a'); assert.equal(o.ov.notes, 'Skript'); assert.equal(o.exam, true);
+    assert.equal(occ(a, 'b').ov, undefined);   // anderer Termin bekommt nichts
+  },
+  'Einzeltermin auf anderen Tag verlegt: Notiz bleibt': () => {
+    const a = boot(); const S = a.Store.state;
+    a.Store.setOverlay(occ(a, 'a').okey, { notes: 'Skript' });
+    Object.assign(S.events[S.events.length - 2], { start: '2026-11-20T09:00', end: '2026-11-20T11:00' });
+    assert.equal(occ(a, 'a').ov.notes, 'Skript');
+  },
+  'Serie: verschobene Uhrzeit behält die Notiz je Tag': () => {
+    const a = boot(); const S = a.Store.state;
+    const ev = S.events[S.events.length - 2]; ev.rrule = { freq: 'daily', interval: 1 };
+    const all = () => a.Views.occurrences(new Date(2026, 10, 16), new Date(2026, 10, 23)).filter((o) => o.ev.uid === 'a');
+    a.Store.setOverlay(all()[1].okey, { notes: 'Tag 2' });
+    Object.assign(ev, { start: '2026-11-18T09:30', end: '2026-11-18T11:00' });
+    const now = all(); assert.equal(now[1].ov.notes, 'Tag 2'); assert.equal(now.filter((o) => o.ov).length, 1);
+  },
+  'Bearbeiten nach Verschiebung zieht auf den neuen Schlüssel um': () => {
+    const a = boot(); const S = a.Store.state;
+    const old = occ(a, 'a').okey; a.Store.setOverlay(old, { notes: 'alt' });
+    Object.assign(S.events[S.events.length - 2], { start: '2026-11-18T10:15' });
+    const o = occ(a, 'a');
+    if (o.ov && o.ov.id !== o.okey) a.Store.setOverlay(o.ov.id, {});   // wie overlayEditor in app.js
+    a.Store.setOverlay(o.okey, {});
+    assert.equal(occ(a, 'a').ov, undefined); assert.equal(S.overlays.length, 0);
+  },
 };
 let bad = 0;
 for (const [name, fn] of Object.entries(tests)) {

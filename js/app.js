@@ -159,6 +159,7 @@ const App = (() => {
     const exam = h('input', { type: 'checkbox', checked: !!o.exam });
     const save = () => {
       // gleich wie die Erkennung = keine eigene Markierung speichern, dann folgt sie weiter den Prüfungswörtern
+      if (o.ov && o.ov.id !== o.okey) Store.setOverlay(o.ov.id, {});   // alte Ablage des verschobenen Termins auf neuen Schlüssel umziehen
       Store.setOverlay(o.okey, { notes: notes.value.trim(), exam: exam.checked === !!o.autoExam ? null : exam.checked });
       hidePopover();
       toast('Gespeichert');
