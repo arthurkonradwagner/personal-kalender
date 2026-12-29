@@ -85,6 +85,18 @@ const tests = {
     a.Store.setOverlay(o.okey, {});
     assert.equal(occ(a, 'a').ov, undefined); assert.equal(S.overlays.length, 0);
   },
+  'Serie mit einzeln verschobenem Termin: Notiz eines anderen Tags wandert nicht mit': () => {
+    const a = boot(); const S = a.Store.state;
+    const ev = S.events[S.events.length - 2]; ev.rrule = { freq: 'daily', interval: 1 }; ev.exdates = ['2026-11-20'];
+    // wie Subs.refresh: RECURRENCE-ID steckt nur in der ID
+    S.events.push({ id: 'sub-boku-a@2026-11-20', calId: 'boku', uid: 'a', title: 'VO Holzbau', start: '2026-11-21T14:00', end: '2026-11-21T16:00', rrule: null, exdates: [] });
+    const all = () => a.Views.occurrences(new Date(2026, 10, 16), new Date(2026, 10, 23)).filter((o) => o.ev.uid === 'a');
+    a.Store.setOverlay(all()[0].okey, { notes: 'nur 18.11.' });
+    assert.equal(all().filter((o) => o.ov).length, 1);
+    a.Store.setOverlay('a|2026-11-20T08:00', { notes: 'Ausweichtermin' });   // Notiz am ursprünglichen Tag des Ausweichtermins
+    const moved = all().find((o) => o.ev.id.includes('@'));
+    assert.equal(moved.ov.notes, 'Ausweichtermin');
+  },
 };
 let bad = 0;
 for (const [name, fn] of Object.entries(tests)) {
