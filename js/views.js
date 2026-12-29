@@ -68,6 +68,19 @@ const Views = (() => {
     const calMap = Object.fromEntries(S.calendars.map((c) => [c.id, c]));
     const dupes = Subs.hiddenIds();
     const ovs = new Map((S.overlays || []).map((x) => [x.id, x]));
+    // Abo verschiebt die Uhrzeit (oder den Tag) → Schlüssel passt nicht mehr; Notiz über UID wiederfinden
+    const byUid = new Map(), byDay = new Map();
+    for (const x of S.overlays || []) {
+      const i = x.id.lastIndexOf('|'), uid = x.id.slice(0, i), day = uid + '|' + x.id.slice(i + 1, i + 11);
+      byUid.set(uid, [...(byUid.get(uid) || []), x]); byDay.set(day, [...(byDay.get(day) || []), x]);
+    }
+    const one = (l) => (l && l.length === 1 ? l[0] : null);
+    const findOv = (ev, okey, start) => {
+      const uid = ev.uid || ev.id;
+      return ovs.get(okey)
+        || one(byDay.get(uid + '|' + (ev.recurId || U.dateKey(start))))           // gleicher Tag, andere Uhrzeit
+        || (!(ev.rrule && ev.rrule.freq) && !ev.recurId ? one(byUid.get(uid)) : null);   // Einzeltermin auf anderen Tag verlegt
+    };
     for (const ev of S.events) {
       const cal = calMap[ev.calId];
       if (!cal || (!cal.visible && !opts.includeHidden)) continue;
@@ -75,7 +88,7 @@ const Views = (() => {
       const autoExam = isExam(ev, cal);
       for (const o of Recur.expand(ev, from, to)) {
         const okey = cal.type === 'subscription' ? overlayKey(ev, o.start) : null;
-        const ov = okey && ovs.get(okey);
+        const ov = okey && findOv(ev, okey, o.start);
         const exam = ov && ov.exam != null ? ov.exam : autoExam;   // eigene Markierung schlägt die Erkennung
         let title = ev.title || '(Ohne Titel)';
         if (cal.type === 'birthday') {
