@@ -75,11 +75,15 @@ const Views = (() => {
       byUid.set(uid, [...(byUid.get(uid) || []), x]); byDay.set(day, [...(byDay.get(day) || []), x]);
     }
     const one = (l) => (l && l.length === 1 ? l[0] : null);
+    const evsPerUid = new Map();
+    for (const e of S.events) if (e.uid) evsPerUid.set(e.uid, (evsPerUid.get(e.uid) || 0) + 1);
     const findOv = (ev, okey, start) => {
       const uid = ev.uid || ev.id;
+      // Subs.refresh speichert recurId nicht, steckt aber in der ID (…@JJJJ-MM-TT): einzeln geänderter Serientermin
+      const recurId = ev.recurId || (/@(\d{4}-\d\d-\d\d)$/.exec(ev.id) || [])[1];
       return ovs.get(okey)
-        || one(byDay.get(uid + '|' + (ev.recurId || U.dateKey(start))))           // gleicher Tag, andere Uhrzeit
-        || (!(ev.rrule && ev.rrule.freq) && !ev.recurId ? one(byUid.get(uid)) : null);   // Einzeltermin auf anderen Tag verlegt
+        || one(byDay.get(uid + '|' + (recurId || U.dateKey(start))))           // gleicher Tag, andere Uhrzeit
+        || (!(ev.rrule && ev.rrule.freq) && !recurId && (evsPerUid.get(uid) || 1) === 1 ? one(byUid.get(uid)) : null);   // einziger Termin mit dieser UID, auf anderen Tag verlegt
     };
     for (const ev of S.events) {
       const cal = calMap[ev.calId];
